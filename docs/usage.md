@@ -2,8 +2,8 @@
 
 This guide walks an examiner through one case end to end: registering the evidence with **RV HashInv**, examining
 it with the analysis tools, building the timeline with **RV Timeline**, reading it (reports, desktop viewer,
-Timesketch) and verifying the whole case before handing it over. Every option: [usage-cli.md](usage-cli.md)
-(generated from `--help`). The desktop app: [usage-gui.md](usage-gui.md). Why each step works:
+Timesketch) and verifying the whole case before handing it over. The common tasks in short:
+[quick-guide.md](quick-guide.md). Every option: [usage-cli.md](usage-cli.md) (generated from `--help`). The desktop app: [usage-gui.md](usage-gui.md). Why each step works:
 [theory.md](theory.md). What each output holds: [reports.md](reports.md).
 
 ```mermaid

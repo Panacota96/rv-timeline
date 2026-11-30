@@ -1,0 +1,302 @@
+> La versión de referencia es la inglesa ([quick-guide.md](quick-guide.md)); esta traducción la sigue.
+
+# Guía rápida
+
+RV Timeline construye una cronología de una carpeta de caso Rakvor a partir de las ejecuciones de las otras
+herramientas Rakvor (rv-hashinv, rv-pdfauth, rv-imgauth, rv-rsmf, rv-mailauth, rv-certcheck, rv-avauth). Nunca abre
+la evidencia: primero verifica cada ejecución de herramienta (cadena de auditoría intacta, ejecución terminada, cada
+salida que lee conserva el hash del propio log de auditoría de la ejecución), lee los valores de hora de cada ejecución
+verificada en UTC con la redacción original de la fuente y una cita (ejecución, archivo de salida, su SHA-256, lugar
+dentro del archivo), los ordena y escribe `timeline.jsonl` para Timesketch, un informe por elemento de evidencia y un
+informe de estadísticas, dentro de la carpeta del caso. Donde las fuentes no coinciden en el tiempo informa de
+**señales, no veredictos**: cada una dice lo que muestra y lo que no demuestra. Una cronología sin señales no demuestra
+que las horas sean ciertas, y una señal no muestra quién cambió qué; los relojes pueden estar mal. Una ejecución que no
+pasa la verificación se excluye, nunca se lee en parte. Esta página cubre las cinco tareas habituales. La guía completa
+es [usage.es.md](usage.es.md), y cada opción está en [usage-cli.md](usage-cli.md) (en inglés).
+
+```mermaid
+flowchart LR
+    C[("Carpeta del caso<br/>ejecuciones de las otras herramientas")] --> B["1 · build"]
+    C --> N["2 · build --tool / --from / --to"]
+    B --> R[("runs/rv-timeline/RUN-ID<br/>logs + reports + timeline.jsonl")]
+    N --> R
+    R --> VL["3 · verify-log"]
+    C --> VC["4 · verify-case"]
+    R -. "construcción sin red" .-> TS["5 · timestamp"]
+    TS --> VL
+    R --> K[/"Importación en Timesketch"/]
+```
+
+## Dos formas de usarla
+
+| Modo | Programa | Cuándo usarlo |
+| --- | --- | --- |
+| Aplicación de escritorio (GUI) | `rv-timeline-gui.exe` (menú Inicio: *RV Timeline*) | Windows 10/11. Elige la carpeta del caso y los ajustes, pulsa **Construir la cronología** y luego **Abrir la vista de cronología** para recorrer los eventos y las señales. |
+| Línea de comandos (CLI) | `rv-timeline.exe` | Scripts, lotes y los comandos de verificación (`verify-log`, `verify-case`, `timestamp`). |
+
+Las dos usan el mismo motor. Con el mismo caso y los mismos ajustes escriben el mismo `timeline.jsonl` (mismo SHA-256)
+y las mismas señales.
+
+## Aplicación de escritorio: qué hace cada botón
+
+No se escribe nada en el disco hasta que pulsa **Construir la cronología**. Cada cambio que haga antes se guarda en
+memoria y se escribe en el log de auditoría de la construcción como una entrada `ui_*` cuando la construcción empieza.
+Lo que haga en la vista de cronología después de la construcción se escribe en el log de revisión de la construcción
+(`review.jsonl`).
+
+| Botón o casilla | Qué hace | Qué escribe |
+| --- | --- | --- |
+| **Examinar…** junto a **Carpeta del caso** (o arrastre la carpeta a la ventana) | Elige la carpeta del caso. Se abre y se verifica en el acto; la línea de debajo muestra el ID del caso, los elementos registrados y la carpeta de salida `<case>/runs/rv-timeline/<RUN-ID>`. | `ui_case_dir_changed` |
+| **Abrir la última cronología de este caso** | Abre la construcción terminada más reciente de este caso sin volver a construir. | Nada hasta que se abre la vista |
+| **Zona de visualización** | UTC (por defecto), America/Bogota, Europe/Paris, o un desfase fijo escrito como `-05:00`. Solo agrega una columna de hora local: los eventos siempre se ordenan por UTC. | `ui_display_zone_changed` |
+| Casillas de las herramientas (**Herramientas leídas**) | Una casilla por herramienta (rv-hashinv … rv-avauth); al menos una queda marcada. | `ui_tools_filter_changed` |
+| **Desde (UTC)** y **Hasta (UTC)** (campos de texto) | Solo los eventos de esa ventana (`YYYY-MM-DD [HH:MM:SS]`). | `ui_window_changed` |
+| **Desfase de reloj tolerado (s)** y **Máximo de eventos** (campos de texto) | La tolerancia antes de que el orden de dos fuentes se convierta en señal (por defecto 300 s) y el límite de eventos (por defecto 5000000). | `ui_clock_skew_changed`, `ui_max_events_changed` |
+| **Escribir timeline.jsonl (importación en Timesketch)** | Activada por defecto. Escribe el archivo de Timesketch (y permite que la vista de cronología liste los eventos). | `ui_timesketch_changed` |
+| **Idioma de los informes** y **Perito** | English, Español, Français o los tres; el nombre del perito (por defecto, su usuario de Windows). | `ui_language_changed`; el perito va en cada entrada de auditoría y en cada informe |
+| **Formato de custodia** | Se muestra, no se puede editar: se aplica la jurisdicción de la carpeta del caso. | Nada |
+| **Sello de tiempo confiable** (casilla y dirección) | Activado por defecto. Pide a la autoridad RFC 3161 de esa dirección un sello de tiempo para el log de auditoría. | `ui_timestamp_changed` |
+| **Examinar…** junto a **Certificado de firma (.p12/.pfx)** | Elige su certificado. Cada informe PDF se firma entonces con él. Escriba la **Contraseña del certificado** en el campo de debajo. La contraseña solo se guarda en memoria y nunca se registra. | `ui_signing_certificate_changed` (solo la ruta) |
+| **Construir la cronología** | Inicia la construcción con los ajustes mostrados. | `ui_start_clicked` y luego toda la construcción (ver [Dónde van las salidas](#dónde-van-las-salidas)) |
+| **Cancelar** | Se detiene tras la ejecución en curso y escribe informes parciales. | `run_cancelled` |
+| **Abrir informe** | Abre el informe de estadísticas (`statistics.<LANG>.html`) de la construcción terminada. | Nada |
+| **Abrir carpeta de logs** | Abre la carpeta de logs de la construcción. | Nada |
+| **Abrir la vista de cronología** | Abre el visor, tras comprobar `statistics.json` y `timeline.jsonl` frente a los hashes del log de auditoría (solo se muestra si coinciden). | `ui_timeline_viewed` (o `ui_timeline_refused`) en `review.jsonl` |
+| **Volver** | Sale de la vista de cronología. | Nada |
+| **UTC** / la zona de visualización de la construcción (junto a *Horas primero en*) | Qué hora aparece primero en la lista de eventos. | `ui_timeline_zone_toggled` en `review.jsonl` |
+| **Todos** y los valores de los filtros **Herramienta**, **Elemento de evidencia**, **Tipo** y **Severidad** | Muestra solo los eventos que coinciden; **Todos** quita ese filtro. | `ui_timeline_filter_changed` en `review.jsonl` |
+| **Aplicar** y **Quitar filtros** | Aplica la ventana Desde / Hasta escrita en el visor, o quita todos los filtros. | `ui_timeline_filter_changed` en `review.jsonl` |
+| Una señal (panel izquierdo) y un evento (lista) | Seleccionar una señal resalta sus eventos; seleccionar un evento muestra sus detalles y su cita debajo. | `ui_signal_selected`, `ui_event_viewed` en `review.jsonl` |
+| **x** (detalles del evento) | Cierra los detalles del evento. | Nada |
+
+El sello de tiempo solo es cualificado en el sentido de eIDAS si la dirección de la TSA es la de un prestador
+cualificado de servicios de confianza (QTSP) inscrito en una lista de confianza de la UE; la dirección por defecto
+(DigiCert) no lo es.
+
+El selector **Idioma de la interfaz** (arriba a la derecha) se registra como `ui_interface_language_changed`. Cuando
+RV Hub abre la aplicación sobre una carpeta del caso, el log empieza con `ui_case_dir_from_launcher`.
+
+## Tarea 1: Construir la cronología de un caso
+
+1. Compruebe la compilación una vez en este PC: `rv-timeline self-test` debe imprimir `PASS` para cada algoritmo
+   (código de salida 0).
+2. Asegúrese de que el caso está completo: rv-hashinv registró la evidencia y cada herramienta de análisis terminó su
+   ejecución en la carpeta del caso (una ejecución que no terminó se excluye).
+3. Construya la cronología. Quite `--no-timestamp` cuando el PC pueda llegar a la TSA: la construcción obtiene entonces
+   también el sello de tiempo (`timestamp: ok …`).
+
+   ```powershell
+   rv-timeline build --case-dir case --display-zone America/Bogota --lang es --actor "Ana Ruiz" --no-timestamp
+   ```
+
+4. Lea el resumen. Sobre una copia del caso de muestra (`examples\sample\case`, escrito por seis herramientas Rakvor
+   sobre evidencia sintética) en `case`, sin red (`--no-timestamp`), el comando anterior imprime:
+
+   ```text
+   DONE (to review: excluded runs or medium/high signals)  run 20261127T100700Z-db4b06
+     case:     RV-SAMPLE-001
+     runs:     verified 7, excluded 0, skipped 0
+     events:   154 (zone unknown: 5)  items: 21  elapsed: 1.5 s
+     signals:  high 1, medium 5, low 1, info 1
+     timeline: case\runs\rv-timeline\20261127T100700Z-db4b06\reports\timeline.jsonl
+     timestamp: off
+     report:   case\runs\rv-timeline\20261127T100700Z-db4b06\reports\statistics.es.html
+     logs:     case\runs\rv-timeline\20261127T100700Z-db4b06\logs
+   ```
+
+5. Abra el archivo de `report:`: las ejecuciones consideradas (con el motivo de cualquier ejecución excluida), las
+   señales y luego los eventos de cada elemento. Importe `timeline.jsonl` en Timesketch, o ábralo en la aplicación de
+   escritorio (**Abrir la vista de cronología**).
+
+**Qué escribe:** solo dentro de la carpeta del caso: `runs/rv-timeline/<RUN-ID>/logs/` (log de auditoría,
+`hashes.csv` de cada archivo del caso leído, `environment.json`), `runs/rv-timeline/<RUN-ID>/reports/`
+(`timeline.jsonl`, informe de estadísticas y, por elemento, una revisión técnica, un resumen y un formato de
+custodia), y las entradas `run_started` y `run_finished` de la construcción en `case-log.jsonl`. La evidencia y las
+ejecuciones de las otras herramientas solo se leen.
+
+**Cómo leer el resultado:** `DONE` con código de salida 0 significa que cada ejecución se verificó y que no se levantó
+ninguna señal de severidad media o alta. `DONE (to review: …)` con código de salida 3 es un resultado normal, no un
+error: se excluyó una ejecución (`excluded` mayor que 0, el motivo se lista), o una señal requiere revisión (la
+muestra contiene algunas). Cada señal dice lo que muestra y lo que no demuestra;
+[usage.es.md](usage.es.md#4-interpretar-cada-señal) indica qué comprobar primero. `zone unknown` cuenta los eventos
+cuya fuente no tenía zona horaria: se sitúan como si fueran UTC, nunca se convierten. El código de salida 3 antes de
+leer nada significa que la carpeta del caso no pasó la verificación: no se escribió nada en ella.
+
+Opciones de la construcción:
+
+| Opción | Qué fija |
+| --- | --- |
+| `--case-dir` | La carpeta del caso (la que contiene `case.json`). Obligatoria. |
+| `--case` (`-c`) | El ID del caso: si se indica, debe coincidir con `case.json`. |
+| `--display-zone` | UTC (por defecto), un desfase fijo (`-05:00`), America/Bogota o Europe/Paris: agrega una columna de hora local. |
+| `--lang` (`-l`) | Idioma(s) de los informes: en, es, fr (separados por comas) o all. |
+| `--actor` (`-a`) | Nombre del perito en el log de auditoría y en los informes. |
+| `--hash` (`-H`) | Uno o dos de md5, sha1, sha256, sha512, sha3-256, blake3 para los archivos que escribe la construcción (por defecto sha256). |
+| `--progress` (`-p`) | bar, jsonl (un evento JSON por línea) o none. |
+| `--jurisdiction` (`-j`) | Se registra tal como se pide; la jurisdicción propia del caso (co o fr) fija el formato de custodia. |
+| `--out` (`-o`) | Se acepta y se ignora: todas las salidas van dentro de la carpeta del caso. |
+| `--tsa-url` | Autoridad RFC 3161 (por defecto `http://timestamp.digicert.com`). |
+| `--no-timestamp` | Sin solicitud de sello de tiempo (laboratorios sin red). |
+| `--sign-cert` | Su certificado `.p12`/`.pfx`: cada informe PDF se firma con él. |
+| `--sign-pass-env` | La variable de entorno que contiene su contraseña (por defecto `RV_SIGN_PASSWORD`). |
+| `--tool`, `--from`, `--to`, `--clock-skew`, `--max-events`, `--no-timesketch` | Acotan la construcción (Tarea 2). |
+
+## Tarea 2: Acotar la cronología
+
+1. Elija qué conservar: solo algunas herramientas (`--tool`), una ventana UTC (`--from` y `--to`, RFC 3339), otra
+   tolerancia de desfase de reloj (`--clock-skew`, segundos), un límite de eventos (`--max-events`), o ningún archivo de
+   Timesketch (`--no-timesketch`).
+2. Construya con esas opciones, por ejemplo solo correo e imágenes en noviembre de 2026:
+
+   ```powershell
+   rv-timeline build --case-dir case --tool rv-mailauth,rv-imgauth --from 2026-11-01T00:00:00Z --to 2026-11-30T00:00:00Z --clock-skew 120 --max-events 100000 --no-timestamp
+   ```
+
+3. Lea el resumen: las demás ejecuciones figuran como omitidas, nunca se dejan fuera en silencio:
+
+   ```text
+   DONE (to review: excluded runs or medium/high signals)  run 20261127T100712Z-ecc6cb
+     case:     RV-SAMPLE-001
+     runs:     verified 2, excluded 0, skipped 6
+     events:   29 (zone unknown: 3)  items: 21  elapsed: 1.2 s
+     signals:  high 0, medium 2, low 1, info 1
+     timeline: case\runs\rv-timeline\20261127T100712Z-ecc6cb\reports\timeline.jsonl
+     timestamp: off
+     report:   case\runs\rv-timeline\20261127T100712Z-ecc6cb\reports\statistics.en.html
+     logs:     case\runs\rv-timeline\20261127T100712Z-ecc6cb\logs
+   ```
+
+**Qué escribe:** una nueva construcción en `runs/rv-timeline/<RUN-ID>/`, como en la Tarea 1; lo que se dejó fuera
+(ejecuciones omitidas, eventos fuera de la ventana, un límite alcanzado) consta en su log de auditoría y en sus
+informes.
+
+**Cómo leer el resultado:** las señales se calculan sobre los eventos conservados: una ventana que deja fuera la
+recepción de un elemento quita también sus señales de recepción. Para un informe judicial, construya una vez sobre el
+caso completo (Tarea 1) y acote en la vista de cronología o en Timesketch; conserve cualquier construcción acotada con
+sus opciones. El código de salida 2 significa un error de uso: una herramienta o una zona de visualización
+desconocidas, `--from`/`--to` no RFC 3339 o invertidos, o `--max-events 0`.
+
+## Tarea 3: Verificar el log de auditoría de una construcción
+
+1. Indique a `verify-log` la carpeta de logs de la construcción (o el `audit.jsonl` que contiene):
+
+   ```powershell
+   rv-timeline verify-log case\runs\rv-timeline\20261127T100700Z-db4b06\logs
+   ```
+
+2. Lea la salida:
+
+   ```text
+   OK  67 entries, chain intact: case\runs\rv-timeline\20261127T100700Z-db4b06\logs\audit.jsonl
+       truncation: the final entry #67 is anchored by the case log (run_finished)
+       review log: none
+       outputs: 237 verified of 237 recorded (sha256)
+   ```
+
+3. Si la construcción tiene sello de tiempo, agregue `--tsa-ca <raíces de la TSA.pem>` para comprobar también la cadena
+   de certificados de la TSA contra los certificados raíz de la propia TSA.
+
+**Qué escribe:** nada. Solo lee.
+
+**Cómo leer el resultado:** `OK` (código de salida 0) significa que ninguna entrada se editó, borró ni reordenó, que el
+log sigue terminando en la entrada que registró el log del caso (línea `truncation`), que cada token de sello de tiempo
+coincide, que el log de revisión (consulta en la GUI) está intacto, y que `timeline.jsonl`, cada informe, `hashes.csv`
+y `environment.json` conservan los hashes que registró el log. `BROKEN` (código de salida 3) lista un problema por
+línea. El código de salida 1 significa que el log o el archivo `--tsa-ca` no se pueden leer. La revocación del
+certificado de la TSA nunca se comprueba.
+
+## Tarea 4: Verificar el caso completo
+
+1. Ejecute `verify-case` sobre la carpeta del caso; agregue `--rehash` donde la evidencia registrada sea accesible
+   (vuelve a leer cada elemento):
+
+   ```powershell
+   rv-timeline verify-case case
+   ```
+
+2. Lea la salida (después de las Tareas 1 y 2: las siete ejecuciones de herramientas de la muestra y las dos
+   construcciones):
+
+   ```text
+   OK  case RV-SAMPLE-001: 21 case-log entries, 21 registered items, 9 runs verified: case
+       review logs: 0 entries across the runs, all verified
+       outputs: 1081 verified of 1081 recorded by the runs' audit logs
+   ```
+
+**Qué escribe:** nada. Solo lee.
+
+**Cómo leer el resultado:** `OK` (código de salida 0) significa que el log del caso, el registro, el log de auditoría y
+el log de revisión de cada ejecución (de cada herramienta Rakvor) y cada salida registrada están intactos. Los avisos
+(por ejemplo, una ejecución todavía en curso o un elemento no accesible para `--rehash`) se imprimen pero no hacen
+fallar la comprobación. `BROKEN` (código de salida 3) lista cada comprobación fallida. El código de salida 1 significa
+que la carpeta no es una carpeta de caso (no tiene `case.json`).
+
+## Tarea 5: Agregar el sello de tiempo después de trabajar sin red
+
+1. Sin red, construya como de costumbre, o con `--no-timestamp` (o `RV_NO_TIMESTAMP=1`) para que no se envíe ninguna
+   solicitud. Sin `--no-timestamp`, el resumen muestra `timestamp: pending`.
+
+   ```powershell
+   rv-timeline build --case-dir case --no-timestamp
+   ```
+
+2. Cuando vuelva la red, agregue el sello de tiempo a la carpeta de logs de la construcción:
+
+   ```powershell
+   rv-timeline timestamp case\runs\rv-timeline\20261127T100728Z-0a302a\logs
+   ```
+
+3. Lea el resultado: `OK  timestamp 2026-11-27T10:07:30Z by http://timestamp.digicert.com covers entry #69`. Use
+   `--tsa-url` para elegir otra autoridad y `--actor` para nombrar al perito en la nueva entrada de auditoría.
+4. Haga la Tarea 3 sobre la misma carpeta. Ahora muestra la línea del sello de tiempo y `TSA signature valid`:
+
+   ```text
+   OK  70 entries, chain intact: case\runs\rv-timeline\20261127T100728Z-0a302a\logs\audit.jsonl
+       timestamp 2026-11-27T10:07:30Z by http://timestamp.digicert.com covers entry #69: TSA signature valid (signer: CN=DigiCert SHA256 RSA4096 Timestamp Responder 2026 1,O=DigiCert\, Inc.,C=US); chain not checked (pass --tsa-ca <CA bundle> to validate it)
+       truncation: entries up to #69 are anchored by the case log (run_finished); 1 entry after it (timestamp_obtained) cannot be proven complete
+       review log: none
+       outputs: 237 verified of 238 recorded (sha256), 1 skipped
+       not re-hashed: logs/timestamp-00069.tsr (RFC 3161 token: checked by the timestamp verification)
+   ```
+
+**Qué escribe:** `timestamp-<SEQ>.tsr` (el token RFC 3161) y `timestamp-<SEQ>.json` en la carpeta de logs, y la
+entrada `timestamp_obtained` en `audit.jsonl`.
+
+**Cómo leer el resultado:** el código de salida 0 significa que el sello de tiempo se obtuvo y se registró. El código
+de salida 1 significa que no se pudo llegar a la autoridad; nada cambió, así que vuelva a intentarlo más tarde. El
+código de salida 3 significa que el log falta o está roto; no se agrega ningún sello de tiempo a un log roto. El sello
+de tiempo demuestra cuándo existía el log, no que las horas de la cronología sean ciertas.
+
+## Otros comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `rv-timeline self-test` | Comprueba cada algoritmo de hash contra valores de prueba publicados. |
+| `rv-timeline update-check` | Indica si hay publicada una versión más reciente. Solo avisa: no se descarga nada. `RV_NO_UPDATE_CHECK=1` lo desactiva. |
+| `rv-timeline describe --json` | Imprime la descripción de la herramienta para RV Hub. No lee ni escribe nada. |
+
+## Códigos de salida
+
+| Código | Significado | Lo devuelve |
+| --- | --- | --- |
+| 0 | `build`: cada ejecución verificada y ninguna señal de severidad media o alta; comandos de verificación: todo lo comprobado está intacto. | todos los comandos |
+| 1 | Error de ejecución: log del caso bloqueado por otra herramienta, salida no escribible, certificado de firma ilegible, TSA inaccesible (solo `timestamp`; `build` muestra `timestamp: pending` y continúa), carpeta que no es de caso (`verify-case`), self-test fallido, o una comprobación de versiones que no se pudo hacer. | `build`, `verify-log`, `verify-case`, `timestamp`, `self-test`, `update-check` |
+| 2 | Error de uso: opción, herramienta o zona de visualización desconocidas, más de dos algoritmos, `--from`/`--to` no RFC 3339 o invertidos, `--max-events 0`, una carpeta que no es de caso, `--case` de otro caso. | todos los comandos (opción desconocida); `build` |
+| 3 | `build`: al menos una ejecución excluida o una señal de severidad media o alta, o la carpeta del caso no pasa la verificación (no se escribe nada); un log roto, una verificación del caso fallida o (para `update-check`) una versión más reciente. | `build`, `verify-log`, `verify-case`, `timestamp`, `update-check` |
+| 130 | Cancelado con Ctrl+C: se escriben informes parciales y la cancelación consta en el log de auditoría. | `build` |
+
+## Dónde van las salidas
+
+```mermaid
+flowchart TB
+    CASE["--case-dir CASO"] --> RUN["runs/rv-timeline/&lt;RUN-ID&gt;/"]
+    RUN --> L["logs/<br/>audit.jsonl · audit.log · hashes.csv<br/>environment.json · timestamp-SEQ.tsr/.json · review.jsonl"]
+    RUN --> R["reports/<br/>timeline.jsonl · statistics.json/.LANG.html/.LANG.pdf"]
+    R --> I["items/NNNNN-nombre/<br/>technical · summary · custody"]
+    CASE --> CJ["case-log.jsonl<br/>run_started · run_finished"]
+    CASE -. "solo lectura" .-> O["runs/&lt;otras herramientas&gt;/ · evidence/"]
+```
+
+Todas las salidas van dentro de la carpeta del caso, en `<CASE>/runs/rv-timeline/<RUN-ID>/`; `--out` se acepta y se
+ignora. Conserve la carpeta del caso completa: la carpeta de logs de la construcción es la prueba de lo que se leyó y
+se hizo.

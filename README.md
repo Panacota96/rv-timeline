@@ -2,6 +2,8 @@
 
 # RV Timeline
 
+**English** · [Español](README.es.md) · [Français](README.fr.md)
+
 <!-- forge:description -->
 **Case super-timeline.** Builds one cited timeline of a Rakvor case from the audited outputs of the other six tools (intake and file times, PDF dates and revisions, EXIF/XMP/PNG times, chat messages, email dates and relays, certificate validity and RFC 3161 times), verifying every run before reading it, and writes it for Timesketch.
 <!-- /forge:description -->
@@ -101,6 +103,7 @@ timeline view** ([docs/usage-gui.md](docs/usage-gui.md)). RV Hub opens it on a c
 `rv-timeline-gui.exe --case-dir <CASE>`. Import into Timesketch: upload
 `<CASE>/runs/rv-timeline/<RUN-ID>/reports/timeline.jsonl`.
 
+The common tasks, step by step: [docs/quick-guide.md](docs/quick-guide.md).
 Every option, example and exit code: [docs/usage-cli.md](docs/usage-cli.md) (generated from `--help`).
 
 ## Outputs
@@ -136,7 +139,7 @@ Every signal, its severity and wording: [docs/reports.md](docs/reports.md#signal
 
 - **Signals, not verdicts.** A timeline without signals does not prove the times are true; it shows that the
   sources read agree within the tolerance. A signal does not say who changed what.
-- **Only what the tools recorded.** In v0.1 the sources are the audited outputs of the six Rakvor tools; a time no
+- **Only what the tools recorded.** In this version the sources are the audited outputs of the other Rakvor tools; a time no
   tool extracted (operating-system logs, other devices, file-system creation times) is not in the timeline.
 - **Clocks and zones.** Every source depends on the clock and zone setting of the device that wrote it. Times
   without a zone may be off by up to 14 hours from where they are placed; they are never guessed.
@@ -153,6 +156,7 @@ The full list, with owners and remedies: [docs/admissibility.md](docs/admissibil
 
 | Page | For |
 | --- | --- |
+| [docs/quick-guide.md](docs/quick-guide.md) | The five common tasks (build, narrow the timeline, verify-log, verify-case, timestamp), every GUI button, exit codes |
 | [docs/usage.md](docs/usage.md) | End-to-end case: intake with RV HashInv, the analysis tools, `rv-timeline build`, reading the outputs, Timesketch, RV Hub, troubleshooting |
 | [docs/usage-gui.md](docs/usage-gui.md) | The desktop app and the timeline viewer |
 | [docs/usage-cli.md](docs/usage-cli.md) | Every command and option (generated from `--help`) |
@@ -167,6 +171,9 @@ The full list, with owners and remedies: [docs/admissibility.md](docs/admissibil
 | [docs/HANDOFF.md](docs/HANDOFF.md) | State, layout, everyday commands, decisions, open work |
 | [docs/adr/](docs/adr/) | Architecture decisions (language, timestamp verification, advisories, timeline design) |
 
+The README, the quick guide, the usage guide, the desktop-app guide and the installation guide also exist in Spanish
+(`.es.md`) and French (`.fr.md`); the English pages are the reference.
+
 ## Project layout
 
 ```text
@@ -180,6 +187,7 @@ rv-timeline/
 ├── i18n/          report and GUI wording: en.json, es.json, fr.json
 ├── schemas/       JSON Schemas of the reports, case folder and describe output
 ├── docs/          documentation (Mermaid diagrams render on GitHub)
+├── scripts/       docs checks (translations keep the shape of the English pages)
 ├── tests/         sample-case generator, Python verifiers, golden case, TSA fixtures
 ├── examples/      the sample case written by the six tools, tampered copies, expected timeline, run scripts
 ├── packaging/     Windows installer (Inno Setup)
