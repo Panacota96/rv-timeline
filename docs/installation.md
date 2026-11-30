@@ -173,8 +173,8 @@ rv-timeline --version
 rv-timeline self-test
 ```
 
-`self-test` prints `PASS` for md5, sha1, sha256, sha512, sha3-256 and blake3 (known answers for `"abc"`), exit code
-0. It tests the hash implementations only. Then build the timeline of the sample case, a real case folder written
+`self-test` prints `PASS` for md5, sha1, sha256, sha512, sha3-256 and blake3 (known answers for `"abc"`), exit
+code 0. It tests the hash implementations only. Then build the timeline of the sample case, a real case folder written
 by the six released Rakvor tools on synthetic evidence ([examples/sample](../examples/sample/README.md)):
 
 ```powershell
@@ -230,7 +230,9 @@ TSA, [src/core/src/trust.rs](../src/core/src/trust.rs)). There is no telemetry o
 An offline run with the timestamp enabled still completes: it logs `timestamp_pending` and the statistics report
 shows a warning. Later, on a machine that can reach the TSA, run `rv-timeline timestamp <log folder>` (it
 re-verifies the chain, then appends `timestamp_obtained`). To use an internal or qualified TSA, pass `--tsa-url`
-(see [admissibility.md](admissibility.md#63-eidas--regulation-eu-9102014-as-amended-by-eu-20241183-time-stamps)). The network
+(see [admissibility.md](admissibility.md#63-eidas--regulation-eu-9102014-as-amended-by-eu-20241183-time-stamps)). The
+timestamp is eIDAS-qualified only if the TSA address is that of a qualified trust service provider (QTSP) on an EU
+trusted list; the default address (DigiCert) is not one. The network
 restriction is not enforced by the OS; on a connected workstation, a Windows Firewall outbound rule for
 `rv-timeline.exe` / `rv-timeline-gui.exe` allowing only the TSA host enforces it.
 
