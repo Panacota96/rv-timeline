@@ -1,0 +1,63 @@
+name: Feature request
+description: Suggest a new capability, input format, signal, report field or workflow improvement.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the suggestion. Issues are **public**: describe the need in general terms, never with real case
+        data, personal data or secrets. If an example file helps, describe it or attach a **synthetic** one.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: What the tool should do (CLI options, GUI, report content, exit codes). New signals should say what they show and what they do not prove.
+    validations:
+      required: true
+  - type: dropdown
+    id: standards
+    attributes:
+      label: Forensic or legal standard it helps with
+      description: Pick every one that applies.
+      multiple: true
+      options:
+        - ISO/IEC 27037 (identification, collection, acquisition, preservation)
+        - ISO/IEC 27041 (assuring suitability and adequacy of methods)
+        - ISO/IEC 27042 (analysis and interpretation)
+        - NIST (for example SP 800-86, CFTT, NSRL)
+        - eIDAS (electronic signatures, seals, timestamps, trust lists)
+        - Colombian law (for example Ley 527 de 1999, Ley 906 de 2004)
+        - French law (for example Code de procédure pénale)
+        - Other
+        - None, or not sure
+    validations:
+      required: false
+  - type: textarea
+    id: standards-detail
+    attributes:
+      label: How it helps with that standard
+      description: The clause or requirement, if you know it, and how the feature supports it.
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you use today, other tools, or other ways the tool could solve it.
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Personal data, case data and secrets
+      description: Issues are public. Evidence must never be attached to an issue; use a synthetic sample instead.
+      options:
+        - label: I removed real personal data, case data and secrets from what I paste here
+          required: true
