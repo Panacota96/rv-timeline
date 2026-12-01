@@ -1,0 +1,51 @@
+name: Documentation
+description: A documentation page is wrong, unclear, out of date, missing, or differs between English, Spanish and French.
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping keep the documentation accurate. Issues are **public**: never paste real case data,
+        personal data or secrets.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The file path or link of the page (and the section, if you can).
+      placeholder: "docs/usage.md, section \"Quick start\""
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      description: Which language versions are affected?
+      multiple: true
+      options:
+        - English (EN)
+        - Español (ES)
+        - Français (FR)
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing
+      description: Quote the sentence if it is wrong, or say what you looked for and did not find. If the page does not match what the tool does, say what the tool does.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested text
+      description: Optional. The wording you would expect, in any of the three languages.
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Personal data, case data and secrets
+      description: Issues are public. Evidence must never be attached to an issue; use a synthetic sample instead.
+      options:
+        - label: I removed real personal data, case data and secrets from what I paste here
+          required: true
