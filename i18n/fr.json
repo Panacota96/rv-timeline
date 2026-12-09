@@ -64,7 +64,7 @@
     "summary_problem": "Le fichier n'a pas pu être entièrement examiné ou présente un problème sérieux.",
     "fingerprint": "Empreinte numérique",
     "fingerprint_text": "Cette empreinte identifie le contenu exact du fichier. Toute modification, même d'un seul caractère, produirait une valeur différente.",
-    "timestamp": "Horodatage qualifié (RFC 3161)",
+    "timestamp": "Horodatage de confiance (RFC 3161)",
     "timestamp_ok": "Obtenu",
     "timestamp_pending": "En attente — le service d'horodatage était injoignable ; ajoutez-le plus tard avec la commande timestamp",
     "timestamp_off": "Non demandé",
@@ -201,7 +201,7 @@
     "PDF_REVISION_BEFORE_PREVIOUS": {
       "title": "Révision PDF datée avant la précédente",
       "shows": "La révision %{revision} est datée %{time}, %{delta} avant la révision %{previous} (%{previous_time}) qu'elle met à jour.",
-      "does_not_prove": "Cela ne prouve pas une antidatation : l'horloge du signataire ou de l'éditeur peut être fausse. À lire avec le contenu des révisions et tout horodatage qualifié."
+      "does_not_prove": "Cela ne prouve pas une antidatation : l'horloge du signataire ou de l'éditeur peut être fausse. À lire avec le contenu des révisions et tout horodatage de confiance."
     },
     "FILE_MODIFIED_AFTER_INTAKE": {
       "title": "Fichier modifié après son enregistrement",
@@ -246,7 +246,7 @@
     "SIGNATURE_TABLE_LIMITED": "La détection du type repose sur une table limitée de signatures courantes ; les types inconnus sont signalés comme inconnus, non comme suspects.",
     "TIMESTAMPS_FROM_FILESYSTEM": "Les dates de modification proviennent du système de fichiers de la copie examinée et peuvent différer de la source d'origine.",
     "CLEAN_RESULT_IS_NOT_AUTHENTICITY": "Un résultat sans constatation ne prouve pas qu'un fichier est authentique ni qu'il n'a pas été modifié avant son acquisition.",
-    "TIMESTAMP_PROVES_EXISTENCE_ONLY": "Un horodatage qualifié prouve que le journal d'audit existait sous cette forme exacte à l'heure indiquée ; il ne prouve pas que la copie examinée correspond à la source d'origine.",
+    "TIMESTAMP_PROVES_EXISTENCE_ONLY": "Un horodatage de confiance prouve que le journal d'audit existait sous cette forme exacte à l'heure indiquée ; il ne prouve pas que la copie examinée correspond à la source d'origine.",
     "TL_ZONE_UNKNOWN": "Les heures relevées sans fuseau horaire sont placées comme si elles étaient en UTC et affichées telles qu'écrites ; elles ne sont jamais converties, leur instant réel peut donc différer jusqu'à 14 heures.",
     "TL_CLOCK_SKEW": "Les comparaisons entre sources tolèrent %{skew_s} s d'écart ; les désaccords plus faibles entre horloges ne sont pas signalés.",
     "TL_TOOL_OUTPUTS_ONLY": "Dans cette version, les seules sources sont les résultats audités des exécutions d'outils Rakvor du dossier d'affaire ; les heures que ces outils n'ont pas extraites (autres journaux, autres appareils) ne sont pas dans la chronologie.",
@@ -286,7 +286,7 @@
   },
   "ui": {
     "window_title": "Rakvor",
-    "audit_note": "Chaque action est inscrite dans un journal d'audit qui rend toute modification détectable.",
+    "audit_note": "Chaque action est inscrite dans un journal d'audit chaîné : la vérification détecte une entrée modifiée, supprimée ou déplacée.",
     "evidence": "1. Éléments de preuve",
     "evidence_help": "Ajoutez un fichier, plusieurs fichiers ou des dossiers entiers (traitement en masse). Vous pouvez aussi les glisser dans cette fenêtre.",
     "add_files": "Ajouter des fichiers…",
@@ -311,7 +311,7 @@
     "jur_co": "Colombie (Fiscalía)",
     "jur_fr": "France (scellé)",
     "trust": "4. Confiance",
-    "tsa": "Horodatage qualifié",
+    "tsa": "Horodatage de confiance",
     "sign_cert": "Certificat de signature (.p12/.pfx)",
     "sign_pass": "Mot de passe du certificat",
     "start": "Construire la chronologie",

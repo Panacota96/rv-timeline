@@ -286,7 +286,7 @@
   },
   "ui": {
     "window_title": "Rakvor",
-    "audit_note": "Every action is written to a tamper-evident audit log.",
+    "audit_note": "Every action is recorded in a chained audit log: verifying it detects an edited, deleted or reordered entry.",
     "evidence": "1. Evidence",
     "evidence_help": "Add one file, several files or whole folders (bulk review). You can also drag them onto this window.",
     "add_files": "Add files…",

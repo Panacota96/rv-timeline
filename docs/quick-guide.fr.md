@@ -56,7 +56,7 @@ consultation de la construction (`review.jsonl`).
 | **Écrire timeline.jsonl (import Timesketch)** | Coché par défaut. Écrit le fichier Timesketch (et permet à la vue chronologique de lister les événements). | `ui_timesketch_changed` |
 | **Langue des rapports** et **Expert** | English, Español, Français, ou les trois ; le nom de l'expert (par défaut votre utilisateur Windows). | `ui_language_changed` ; l'expert figure dans chaque entrée d'audit et chaque rapport |
 | **Fiche de possession** | Affichée, non modifiable : la juridiction du dossier de l'affaire s'applique pour la fiche de traçabilité. | Rien |
-| **Horodatage qualifié** (case et adresse) | Coché par défaut. Demande à l'autorité RFC 3161 de cette adresse d'horodater le journal d'audit. | `ui_timestamp_changed` |
+| **Horodatage de confiance** (case et adresse) | Coché par défaut. Demande à l'autorité RFC 3161 de cette adresse d'horodater le journal d'audit. | `ui_timestamp_changed` |
 | **Parcourir…** à côté de **Certificat de signature (.p12/.pfx)** | Choisit votre certificat. Chaque rapport PDF est alors signé avec lui. Saisissez le **Mot de passe du certificat** dans le champ en dessous. Le mot de passe est gardé en mémoire uniquement et n'est jamais journalisé. | `ui_signing_certificate_changed` (le chemin seulement) |
 | **Construire la chronologie** | Démarre la construction avec les réglages affichés. | `ui_start_clicked`, puis toute la construction (voir [Où vont les sorties](#où-vont-les-sorties)) |
 | **Annuler** | S'arrête après l'exécution en cours et écrit des rapports partiels. | `run_cancelled` |
@@ -70,7 +70,7 @@ consultation de la construction (`review.jsonl`).
 | Un signal (panneau de gauche) et un événement (liste) | Choisir un signal surligne ses événements ; choisir un événement affiche ses détails et sa citation en dessous. | `ui_signal_selected`, `ui_event_viewed` dans `review.jsonl` |
 | **x** (détails de l'événement) | Ferme les détails de l'événement. | Rien |
 
-Malgré son libellé, cet horodatage n'est qualifié au sens d'eIDAS que si l'adresse est celle d'un prestataire de
+Cet horodatage n'est qualifié au sens d'eIDAS que si l'adresse est celle d'un prestataire de
 services de confiance qualifié (QTSP) inscrit sur une liste de confiance de l'UE ; l'adresse par défaut (DigiCert) ne
 l'est pas.
 

@@ -234,14 +234,14 @@ accès réseau dans le code est la demande d'horodatage RFC 3161 (un HTTP POST d
 | --- | --- |
 | Une exécution de la CLI | `--no-timestamp` |
 | Toutes les exécutions de la CLI sur ce poste / cette session | `$env:RV_NO_TIMESTAMP = "1"` (ou définissez-la comme variable d'environnement de l'utilisateur) |
-| GUI | décochez **4. Confiance → Horodatage qualifié** avant *Construire la chronologie* |
+| GUI | décochez **4. Confiance → Horodatage de confiance** avant *Construire la chronologie* |
 
 Une exécution hors ligne avec l'horodatage activé se termine quand même : elle journalise `timestamp_pending` et le
 rapport de statistiques affiche un avertissement. Plus tard, sur une machine qui joint la TSA, lancez
 `rv-timeline timestamp <dossier des journaux>` (il revérifie la chaîne, puis ajoute `timestamp_obtained`). Pour
 utiliser une TSA interne ou qualifiée, passez `--tsa-url` (voir
 [admissibility.md](admissibility.md#63-eidas--regulation-eu-9102014-as-amended-by-eu-20241183-time-stamps), en
-anglais). Malgré le libellé de l'application, cet horodatage n'est qualifié au sens d'eIDAS que si l'adresse de la TSA
+anglais). Cet horodatage n'est qualifié au sens d'eIDAS que si l'adresse de la TSA
 est celle d'un prestataire de services de confiance qualifié (QTSP) inscrit sur une liste de confiance de l'UE ;
 l'adresse par défaut (DigiCert) ne l'est pas. Le système d'exploitation n'impose pas la restriction réseau ; sur un
 poste connecté, une règle sortante du Pare-feu Windows pour `rv-timeline.exe` / `rv-timeline-gui.exe` n'autorisant que
