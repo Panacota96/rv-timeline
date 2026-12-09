@@ -286,7 +286,7 @@
   },
   "ui": {
     "window_title": "Rakvor",
-    "audit_note": "Chaque action est inscrite dans un journal d'audit infalsifiable.",
+    "audit_note": "Chaque action est inscrite dans un journal d'audit qui rend toute modification détectable.",
     "evidence": "1. Éléments de preuve",
     "evidence_help": "Ajoutez un fichier, plusieurs fichiers ou des dossiers entiers (traitement en masse). Vous pouvez aussi les glisser dans cette fenêtre.",
     "add_files": "Ajouter des fichiers…",

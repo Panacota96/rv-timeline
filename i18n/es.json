@@ -286,7 +286,7 @@
   },
   "ui": {
     "window_title": "Rakvor",
-    "audit_note": "Cada acción queda registrada en un log de auditoría a prueba de manipulación.",
+    "audit_note": "Cada acción queda registrada en un log de auditoría que permite detectar cualquier manipulación.",
     "evidence": "1. Evidencia",
     "evidence_help": "Agregue un archivo, varios archivos o carpetas completas (revisión masiva). También puede arrastrarlos a esta ventana.",
     "add_files": "Agregar archivos…",
