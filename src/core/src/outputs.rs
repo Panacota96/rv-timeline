@@ -22,6 +22,10 @@
 //!   resolve inside its own area folder;
 //! * any other log folder: only `logs/` files are checked; the others are skipped with the reason.
 //!
+//! On Windows, folder names compare without case, as NTFS does: `<OUT>\LOGS\<run-id>` is the same run as
+//! `<OUT>\logs\<RUN-ID>`, and a path typed in another case is not taken for a redirect. A symlink or junction in
+//! place of the run or area folder is still rejected. Elsewhere names compare byte for byte.
+//!
 //! Audit shapes understood (paths are written here run-relative, `<area>/<path>`):
 //!
 //! | action | where the path is | digests | tools |
@@ -54,6 +58,7 @@
 use crate::hash::{HashAlgo, hash_reader};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsStr;
 use std::path::{Component, Path, PathBuf};
 
 /// The folders of one run that audit entries name files in.
@@ -77,7 +82,8 @@ impl RunLayout {
         };
         let name = logs.file_name().map(|n| n.to_string_lossy().into_owned());
         let parent = logs.parent().map(Path::to_path_buf);
-        if name.as_deref() == Some("logs")
+        let is_logs = |n: &OsStr| same_name(n, OsStr::new("logs"));
+        if logs.file_name().is_some_and(is_logs)
             && let Some(run) = parent
         {
             return RunLayout {
@@ -88,7 +94,7 @@ impl RunLayout {
             };
         }
         if let (Some(id), Some(p)) = (name, parent)
-            && p.file_name().is_some_and(|n| n == "logs")
+            && p.file_name().is_some_and(is_logs)
             && let Some(out) = p.parent()
         {
             return RunLayout {
@@ -664,11 +670,17 @@ pub fn safe_rel(rel: &str) -> bool {
 /// The canonical form of `dir`, only if it is where its path says: the last `levels` components must not be
 /// redirected (a symlink or junction in place of `<RUN>`, or of `<OUT>/<area>` and `<OUT>/<area>/<ID>` for a
 /// standalone run, would otherwise move the containment root itself to another folder).
+///
+/// The names of those components come from the path as typed, the canonical path has them as stored: on Windows
+/// they may differ in case only (`LOGS`, a lower-case run ID). That is accepted when none of the `levels` folders
+/// is itself a symlink or junction, so a redirect is still rejected whatever its target is called.
 fn trusted_root(dir: &Path, levels: usize) -> Option<PathBuf> {
     let mut base = dir;
     let mut names = Vec::with_capacity(levels);
+    let mut links = Vec::with_capacity(levels);
     for _ in 0..levels {
         names.push(base.file_name()?.to_os_string());
+        links.push(base);
         base = base.parent()?;
     }
     let mut expected = std::fs::canonicalize(base).ok()?;
@@ -676,7 +688,47 @@ fn trusted_root(dir: &Path, levels: usize) -> Option<PathBuf> {
         expected.push(n);
     }
     let real = std::fs::canonicalize(dir).ok()?;
-    (real == expected).then_some(real)
+    if real == expected {
+        return Some(real);
+    }
+    // Only reached on Windows: elsewhere `same_path` is plain equality.
+    let not_a_link =
+        |p: &&Path| std::fs::symlink_metadata(p).is_ok_and(|m| !m.file_type().is_symlink());
+    (same_path(&real, &expected) && links.iter().all(not_a_link)).then_some(real)
+}
+
+/// Whether two paths name the same folder, component by component, as [`same_name`] compares names.
+fn same_path(a: &Path, b: &Path) -> bool {
+    a.components().count() == b.components().count()
+        && a.components()
+            .zip(b.components())
+            .all(|(x, y)| same_name(x.as_os_str(), y.as_os_str()))
+}
+
+/// Whether two names in one folder are the same entry. On Windows, NTFS and ReFS compare names without case
+/// (each character by its simple upper-case mapping, as the volume's upcase table does): `LOGS` is `logs`.
+/// Elsewhere names compare byte for byte.
+fn same_name(a: &OsStr, b: &OsStr) -> bool {
+    if a == b {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        if let (Some(a), Some(b)) = (a.to_str(), b.to_str()) {
+            return a.chars().map(fold_case).eq(b.chars().map(fold_case));
+        }
+    }
+    false
+}
+
+/// The simple upper-case mapping of `c` (itself when its upper case is more than one character, e.g. `ß`).
+#[cfg(windows)]
+fn fold_case(c: char) -> char {
+    let mut up = c.to_uppercase();
+    match (up.next(), up.next()) {
+        (Some(u), None) => u,
+        _ => c,
+    }
 }
 
 #[cfg(test)]
@@ -908,6 +960,134 @@ mod tests {
         assert!(redirect(&rep, &other));
         let c = verify_with_layout(&layout, &a);
         assert_eq!((c.verified, c.rejected), (0, 1), "{:?}", c.problems);
+    }
+
+    /// `path` with the case of every letter of its last `levels` components swapped (`logs` -> `LOGS`).
+    #[cfg(any(windows, target_os = "linux"))]
+    fn swap_case(path: &Path, levels: usize) -> PathBuf {
+        let mut names: Vec<String> = Vec::new();
+        let mut base = path;
+        for _ in 0..levels {
+            let n = base.file_name().unwrap().to_str().unwrap();
+            names.push(
+                n.chars()
+                    .map(|c| {
+                        if c.is_ascii_lowercase() {
+                            c.to_ascii_uppercase()
+                        } else {
+                            c.to_ascii_lowercase()
+                        }
+                    })
+                    .collect(),
+            );
+            base = base.parent().unwrap();
+        }
+        names
+            .iter()
+            .rev()
+            .fold(base.to_path_buf(), |p, n| p.join(n))
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_path_typed_in_another_case_verifies_on_windows() {
+        // Case run, typed `<..>\run\LOGS`: the run folder is `RUN` on disk.
+        let (_d, run, audit) = run();
+        let typed = swap_case(&run.join("logs"), 2);
+        assert!(typed.ends_with("run/LOGS"), "{}", typed.display());
+        let layout = RunLayout::of_log_dir(&typed);
+        assert!(
+            layout.run_dir.is_some(),
+            "LOGS is the case run's logs folder"
+        );
+        let c = verify_with_layout(&layout, &audit);
+        assert_eq!((c.verified, c.rejected), (3, 0), "{:?}", c.problems);
+
+        // Standalone run, typed `<OUT>\LOGS\<run id in lower case>`: reports are still found and checked.
+        let d = tempfile::tempdir().unwrap();
+        let out = d.path().join("OUT");
+        let id = "20260101T000000Z-ABC";
+        let rep = out.join("reports").join(id);
+        std::fs::create_dir_all(&rep).unwrap();
+        std::fs::create_dir_all(out.join("logs").join(id)).unwrap();
+        std::fs::write(rep.join("statistics.json"), "s").unwrap();
+        std::fs::write(out.join("logs").join(id).join("hashes.csv"), "h").unwrap();
+        let a = vec![
+            json!({"seq": 1, "action": "hash_register_written", "item": "hashes.csv",
+                   "details": {"sha256": sha(b"h")}}),
+            json!({"seq": 2, "action": "statistics_report_written",
+                   "details": {"files": {"statistics.json": {"sha256": sha(b"s")}}}}),
+        ];
+        let typed = swap_case(&out.join("logs").join(id), 2);
+        assert!(typed.ends_with("LOGS/20260101t000000z-abc"));
+        let c = verify_recorded_outputs(&typed, &a);
+        assert_eq!((c.verified, c.rejected), (2, 0), "{:?}", c.problems);
+        assert!(c.skipped.is_empty(), "{:?}", c.skipped);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_redirect_is_rejected_when_the_path_is_typed_in_another_case() {
+        // The run folder is a junction to a copy: typed in another case, it is still a redirect.
+        let (d, run, audit) = run();
+        let elsewhere = d.path().join("elsewhere");
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        copy_tree(&run, &elsewhere);
+        if !redirect(&run, &elsewhere) {
+            eprintln!("skipping: cannot create a junction here");
+            return;
+        }
+        for typed in [run.join("logs"), swap_case(&run.join("logs"), 2)] {
+            let c = verify_recorded_outputs(&typed, &audit);
+            assert_eq!((c.verified, c.rejected), (0, 3), "{:?}", c.problems);
+            assert!(c.problems[0].to_string().contains("resolves elsewhere"));
+        }
+
+        // Standalone run: <OUT>/reports/<ID> is a junction; the log path is typed in upper case.
+        let out = d.path().join("OUT");
+        let id = "20260101T000000Z-abc";
+        let rep = out.join("reports").join(id);
+        std::fs::create_dir_all(&rep).unwrap();
+        std::fs::create_dir_all(out.join("logs").join(id)).unwrap();
+        let other = d.path().join("other");
+        std::fs::create_dir_all(&other).unwrap();
+        std::fs::write(other.join("statistics.json"), "s").unwrap();
+        assert!(redirect(&rep, &other));
+        let a = vec![json!({"seq": 1, "action": "statistics_report_written",
+                            "details": {"files": {"statistics.json": {"sha256": sha(b"s")}}}})];
+        let c = verify_recorded_outputs(&swap_case(&out.join("logs").join(id), 2), &a);
+        assert_eq!((c.verified, c.rejected), (0, 1), "{:?}", c.problems);
+        assert!(c.problems[0].to_string().contains("resolves elsewhere"));
+    }
+
+    #[test]
+    fn folder_names_compare_like_the_file_system() {
+        let (a, b) = (OsStr::new("LOGS"), OsStr::new("logs"));
+        assert!(same_name(b, b));
+        assert_eq!(same_name(a, b), cfg!(windows));
+        assert_eq!(
+            same_name(OsStr::new("RUN-ÉTÉ"), OsStr::new("run-été")),
+            cfg!(windows)
+        );
+        // Different names never match, and a one-to-many upper case (ß -> SS) is not folded.
+        assert!(!same_name(OsStr::new("logs"), OsStr::new("log")));
+        assert!(!same_name(OsStr::new("straße"), OsStr::new("STRASSE")));
+        assert_eq!(
+            same_path(Path::new("/x/RUN/logs"), Path::new("/x/run/LOGS")),
+            cfg!(windows)
+        );
+        assert!(!same_path(Path::new("/x/run"), Path::new("/x/run/logs")));
+        // Elsewhere a log folder typed `LOGS` is another folder: the layout is not a run's.
+        let layout = RunLayout::of_log_dir(Path::new("/x/RUN/LOGS"));
+        assert_eq!(layout.run_dir.is_some(), cfg!(windows));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_path_typed_in_another_case_is_another_folder_elsewhere() {
+        let (_d, run, audit) = run();
+        let c = verify_recorded_outputs(&swap_case(&run.join("logs"), 2), &audit);
+        assert_eq!(c.verified, 0, "{:?}", c.problems);
     }
 
     #[test]
