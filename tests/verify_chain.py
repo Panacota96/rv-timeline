@@ -15,7 +15,8 @@ Three checks, written from the audit-log contract and not from the Rust code (a 
   latest entry for a path wins; an entry after run_finished never replaces an earlier record; RFC 3161 tokens and
   files written outside the run are not re-hashed; a path must be a plain relative path (`/`, no `..`, `.`, root,
   drive, `\\` or `:`) that resolves inside the run folder (case run) or its own area folder (standalone run), and
-  a redirected run or area folder (symlink, junction) is rejected.
+  a redirected run or area folder (symlink, junction) is rejected. On Windows folder names compare without case, as
+  NTFS does (`<OUT>\\LOGS\\<run-id>` is the same run as `<OUT>\\logs\\<RUN-ID>`); elsewhere byte for byte.
 
 Exit 0 when all three are clean, 3 otherwise (a missing audit.jsonl or hashes.csv is reported as missing; the
 other checks still run), 2 on a usage error or when a run used blake3 and the `blake3` module is not installed.
@@ -26,6 +27,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 
 GENESIS = "0" * 64
@@ -256,34 +258,65 @@ def real(path: str) -> str:
     return os.path.realpath(path, strict=True)
 
 
+def fold_case(name: str) -> str:
+    """name as NTFS compares it: each character by its simple upper-case mapping (kept when that is longer)."""
+    return "".join(u if len(u := c.upper()) == 1 else c for c in name)
+
+
+def same_name(a: str, b: str) -> bool:
+    """Whether two names in one folder are the same entry: without case on Windows, byte for byte elsewhere."""
+    return a == b or (os.name == "nt" and fold_case(a) == fold_case(b))
+
+
+def same_path(a: str, b: str) -> bool:
+    """Whether two canonical paths name the same folder, component by component, as same_name compares names."""
+    pa, pb = a.split(os.sep), b.split(os.sep)
+    return len(pa) == len(pb) and all(same_name(x, y) for x, y in zip(pa, pb))
+
+
+def is_link(path: str) -> bool:
+    """A symlink or a junction (any name-surrogate reparse point); True when it cannot be examined."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return True
+    return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_reparse_tag", 0) & 0x20000000)
+
+
 def layout_of(log_dir: str) -> tuple[dict, str | None]:
     """({area: folder}, run folder or None) for the run whose audit log is in log_dir."""
     logs = os.path.abspath(log_dir)
     parent = os.path.dirname(logs)
-    if os.path.basename(logs) == "logs" and parent != logs:
+    if same_name(os.path.basename(logs), "logs") and parent != logs:
         return {"logs": logs, "reports": os.path.join(parent, "reports"), "rsmf": os.path.join(parent, "rsmf")}, parent
     out, run_id = os.path.dirname(parent), os.path.basename(logs)
-    if os.path.basename(parent) == "logs" and out != parent:
+    if same_name(os.path.basename(parent), "logs") and out != parent:
         return {"logs": logs, "reports": os.path.join(out, "reports", run_id),
                 "rsmf": os.path.join(out, "rsmf", run_id)}, None
     return {"logs": logs}, None
 
 
 def trusted(folder: str, levels: int) -> str | None:
-    """Canonical folder, only if its last `levels` components are not redirected (symlink or junction)."""
-    names, base = [], folder
+    """Canonical folder, only if its last `levels` components are not redirected (symlink or junction).
+
+    The names come from the path as typed, the canonical path has them as stored: on Windows they may differ in case
+    only. That is accepted when none of the `levels` folders is itself a link, so a redirect is still rejected."""
+    names, links, base = [], [], folder
     for _ in range(levels):
         name = os.path.basename(base)
         if not name:
             return None
         names.append(name)
+        links.append(base)
         base = os.path.dirname(base)
     try:
         expected = os.path.join(real(base), *reversed(names))
         got = real(folder)
     except OSError:
         return None
-    return got if got == expected else None
+    if got == expected:
+        return got
+    return got if same_path(got, expected) and not any(is_link(p) for p in links) else None
 
 
 def inside(path: str, root: str) -> bool:
