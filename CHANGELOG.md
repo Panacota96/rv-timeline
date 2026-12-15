@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Entries are generated from
 [Conventional Commits](https://www.conventionalcommits.org/) by release-please and reviewed by a human.
 
+## [0.4.5](https://github.com/Panacota96/rv-timeline/compare/v0.4.4...v0.4.5) (2026-12-15)
+
+
+### Bug Fixes
+
+* **core:** compare log paths case-insensitively on Windows (R-047) ([#35](https://github.com/Panacota96/rv-timeline/issues/35)) ([b425618](https://github.com/Panacota96/rv-timeline/commit/b425618669de35a97140a5af19b648838e19a7b7))
+* **gui:** open links in the browser ([#33](https://github.com/Panacota96/rv-timeline/issues/33)) ([0389a7d](https://github.com/Panacota96/rv-timeline/commit/0389a7d70b868a731d90f3f4f953fdd2edf0baba))
+
 ## [0.4.4](https://github.com/Panacota96/rv-timeline/compare/v0.4.3...v0.4.4) (2026-12-08)
 
 
