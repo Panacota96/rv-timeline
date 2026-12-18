@@ -1,3 +1,4 @@
+//! Render the help panel only: cargo run -p rv-timeline-gui --example gui_screenshot -- target fr help
 //! Renders the window headless (no display, no GPU) to PNG files, for the documentation:
 //!
 //!     cargo run -p rv-timeline-gui --example gui_screenshot -- docs/images [en|es|fr]
@@ -203,6 +204,20 @@ fn main() {
     let dir = PathBuf::from(args.next().unwrap_or_else(|| ".".into()));
     let ui_lang = args.next().unwrap_or_else(|| "en".into());
     std::fs::create_dir_all(&dir).expect("output folder");
+    if args.next().as_deref() == Some("help") {
+        let mut app = HashInvApp::from_state(GuiState {
+            ui_lang: ui_lang.clone(),
+            actor: "Examiner".into(),
+            ..Default::default()
+        });
+        app.help_mut().open("main");
+        render(
+            &mut app,
+            (1440, 1050),
+            &dir.join(format!("rv-timeline-help-{ui_lang}.png")),
+        );
+        return;
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     // The build writes into the case folder: work on a copy (the sample stays untouched).
     let case = std::env::temp_dir().join("rv-timeline-shot");

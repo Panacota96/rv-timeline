@@ -300,3 +300,92 @@ flowchart TB
 Todas las salidas van dentro de la carpeta del caso, en `<CASE>/runs/rv-timeline/<RUN-ID>/`; `--out` se acepta y se
 ignora. Conserve la carpeta del caso completa: la carpeta de logs de la construcción es la prueba de lo que se leyó y
 se hizo.
+
+## Ayuda en la aplicación
+
+Use **Cómo usar** en la barra superior. **Cerrar** o Esc cierra el panel. **Abrir la guía** abre esta guía.
+
+La ayuda se abre en la pantalla actual. Cambie entre creación y revisión en el panel. Las acciones de ayuda se registran en la auditoría de la próxima ejecución.
+
+<!-- help:begin (generated from i18n help data: do not edit by hand) -->
+
+### Crear una cronología
+
+Compare horas de ejecuciones registradas sin abrir las evidencias.
+
+1. Elija la carpeta del caso. Compruebe el ID del caso y el número de elementos registrados.
+2. Elija herramientas y un intervalo UTC. Salga de los campos de hora y números para aplicarlos. Las horas y los números no válidos conservan los ajustes anteriores.
+3. Revise los ajustes de informes y confianza, cree la cronología y revise las exclusiones y los límites antes de interpretar las señales.
+4. Solo aportan eventos las ejecuciones compatibles que pasan los controles de cadena de auditoría, finalización y hashes de archivos de entrada.
+
+| Campo (como se ve) | Qué significa | ¿Obligatorio? | Qué escribir | No es válido si |
+| --- | --- | --- | --- | --- |
+| **Idioma de la interfaz** | Cambia el idioma de la interfaz y la ayuda sin afectar los informes. | Opcional (por defecto: English) | English, Español, Français | - |
+| **Carpeta del caso** | Contiene las ejecuciones registradas y recibe la nueva. | Obligatorio | Escriba la ruta o arrastre la carpeta que contiene case.json. | Vacía o no se puede abrir y verificar el caso. |
+| **Examinar…** | Abre el selector de carpetas de caso de Windows. | Botón | Elija la carpeta con case.json. | - |
+| **Abrir la última cronología de este caso** | Carga resultados de la última carpeta de ejecución por orden de nombre que contiene logs/audit.jsonl. | Botón | Úselo si aparece una ejecución previa. | Ejecución sin terminar, cadena no válida o fallo al verificar archivos. |
+| **Zona de visualización** | Fija la hora local junto a UTC sin cambiar el orden de eventos. | Opcional (por defecto: UTC) | UTC, America/Bogota, Europe/Paris | - |
+| **o un desfase fijo, p. ej. -05:00** | Sustituye la zona de visualización si se acepta. | Opcional (por defecto: Vacío) | Indique un desfase fijo como -05:00. Borrarlo conserva la zona. | Zona desconocida o desfase fuera de -14:00 a +14:00. |
+| **rv-hashinv** | Incluye ejecuciones compatibles de rv-hashinv que pasan las verificaciones de origen. | Opcional (por defecto: Activado) | Desmarque para excluir esta herramienta. | No se puede desmarcar la última herramienta seleccionada. |
+| **rv-pdfauth** | Incluye ejecuciones compatibles de rv-pdfauth que pasan las verificaciones de origen. | Opcional (por defecto: Activado) | Desmarque para excluir esta herramienta. | No se puede desmarcar la última herramienta seleccionada. |
+| **rv-imgauth** | Incluye ejecuciones compatibles de rv-imgauth que pasan las verificaciones de origen. | Opcional (por defecto: Activado) | Desmarque para excluir esta herramienta. | No se puede desmarcar la última herramienta seleccionada. |
+| **rv-rsmf** | Incluye ejecuciones compatibles de rv-rsmf que pasan las verificaciones de origen. | Opcional (por defecto: Activado) | Desmarque para excluir esta herramienta. | No se puede desmarcar la última herramienta seleccionada. |
+| **rv-mailauth** | Incluye ejecuciones compatibles de rv-mailauth que pasan las verificaciones de origen. | Opcional (por defecto: Activado) | Desmarque para excluir esta herramienta. | No se puede desmarcar la última herramienta seleccionada. |
+| **rv-certcheck** | Incluye ejecuciones compatibles de rv-certcheck que pasan las verificaciones de origen. | Opcional (por defecto: Activado) | Desmarque para excluir esta herramienta. | No se puede desmarcar la última herramienta seleccionada. |
+| **rv-avauth** | Incluye ejecuciones compatibles de rv-avauth que pasan las verificaciones de origen. | Opcional (por defecto: Activado) | Desmarque para excluir esta herramienta. | No se puede desmarcar la última herramienta seleccionada. |
+| **Desde (UTC)** | Inicio UTC incluido. Una fecha sola empieza a las 00:00:00. | Opcional (por defecto: Vacío) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Hora no válida o inicio posterior al fin. |
+| **Hasta (UTC)** | Fin UTC incluido. Una fecha sola termina a las 23:59:59. | Opcional (por defecto: Vacío) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Hora no válida o fin anterior al inicio. |
+| **Desfase de reloj tolerado (s)** | Tolerancia para diferencias de reloj entre fuentes. Una zona desconocida puede ampliarla. | Opcional (por defecto: 300) | Segundos enteros de 0 a 604800. | No es un entero dentro del intervalo. |
+| **Máximo de eventos** | Limita los eventos conservados tras el filtro horario. Revise el informe por si la cobertura es parcial. | Opcional (por defecto: 5000000) | Entero positivo. Se ignoran espacios, comas y guiones bajos. | Cero o entero sin signo de 64 bits no válido. |
+| **Escribir timeline.jsonl (importación en Timesketch)** | Genera la lista de eventos para Timesketch y el visor. | Opcional (por defecto: Activado) | Mantenga marcado para listar eventos. | - |
+| **Idioma de los informes** | Elige los idiomas de los informes. Los formularios de custodia usan inglés y francés (Francia) o español (Colombia). | Opcional (por defecto: English) | Elija un idioma o los tres. | - |
+| **Perito** | Identifica al examinador en informes y registros. | Opcional (por defecto: Usuario de Windows) | Indique un nombre o deje vacío para usar el usuario de Windows. | - |
+| **Sello de tiempo confiable** | Solicita un sello RFC 3161 de la cabecera de auditoría en ese momento. Si falla queda pendiente. | Opcional (por defecto: Activado) | Desmarque para trabajar sin conexión. | - |
+| **Sello de tiempo confiable** | Define la autoridad de sellado si está activado. | Opcional (por defecto: http://timestamp.digicert.com) | URL RFC 3161 (http://, https://) | Dirección no válida o respuesta inutilizable deja la solicitud pendiente. |
+| **Certificado de firma (.p12/.pfx)** | Activa la firma de PDF. | Opcional (por defecto: Vacío) | Ruta a un archivo PKCS#12 con clave privada RSA. | Falta el archivo o no se puede cargar el certificado. |
+| **Examinar…** | Abre el selector de certificados de Windows. | Botón | .p12 / .pfx | - |
+| **Contraseña del certificado** | Desbloquea el certificado seleccionado en memoria. | Opcional (por defecto: Vacío) | Indique la contraseña si se requiere. | Contraseña incorrecta para el archivo elegido. |
+| **Construir la cronología** | Verifica las ejecuciones de origen y usa los datos aceptados. | Botón | Revise los ajustes e inicie una vez. | Caso no válido, ejecución en curso o archivo de firma inutilizable. |
+| **Cancelar** | Solicita parar antes de la próxima ejecución de origen y generar informes parciales si se detecta. Puede llegar tarde y no tener efecto. | Botón | Pulse durante la creación. | - |
+| **Abrir informe** | Abre reports/statistics.LANG.html en el primer idioma de informe. | Botón | Úselo tras la creación. | - |
+| **Abrir carpeta de logs** | Abre la carpeta logs de esta ejecución. | Botón | Úselo tras la creación. | - |
+| **Abrir la vista de cronología** | Muestra los resultados cargados en el visor. | Botón | Úselo debajo de las señales. | - |
+
+Qué escribe y muestra:
+
+- El caso registra la creación en case-log.jsonl. En runs/rv-timeline/RUN-ID/, logs/audit.jsonl registra los hashes SHA-256 de logs/environment.json, logs/hashes.csv, los informes siguientes y reports/timeline.jsonl si se genera.
+- reports/statistics y reports/items/NNNNN-name/{technical,summary,custody} usan .json, .LANG.html y .LANG.pdf. Un sello de tiempo obtenido añade logs/timestamp-SEQ.tsr y .json. Se registra el SHA-256 del sello.
+- logs/audit.log es una copia legible que no se verifica. Si la cadena pasa la verificación, no se detectó ninguna entrada editada, eliminada o reordenada. Detectar un truncamiento o una reescritura completa requiere una referencia externa.
+
+### Revisar eventos
+
+Rastree los eventos hasta sus fuentes. Una señal orienta la revisión, no es un veredicto.
+
+1. Elija qué hora aparece primero. Filtre la lista y aplique los límites UTC.
+2. Seleccione una señal para resaltar eventos relacionados. Seleccione una fila para ver el archivo, SHA-256 y puntero.
+
+| Campo (como se ve) | Qué significa | ¿Obligatorio? | Qué escribir | No es válido si |
+| --- | --- | --- | --- | --- |
+| **Idioma de la interfaz** | Cambia el idioma de la interfaz y la ayuda sin afectar los informes. | Opcional (por defecto: English) | English, Español, Français | - |
+| **Volver** | Vuelve al formulario y quita las selecciones de evento y señal. | Botón | Pulse para volver. | - |
+| **Horas primero en** | Muestra primero la zona de la cronología si se conoce la zona de origen. | Opcional (por defecto: UTC) | Seleccione la zona de la cronología. | - |
+| **UTC** | Muestra UTC primero para zonas conocidas. Las desconocidas conservan la hora original. | Opcional (por defecto: UTC) | UTC | - |
+| **Herramienta** | Limita los eventos por herramienta de origen. | Opcional (por defecto: Todos) | Elija una herramienta o todas. | - |
+| **Elemento de evidencia** | Limita los eventos a un elemento de evidencia. | Opcional (por defecto: Todos) | Elija un elemento o todos. | - |
+| **Tipo** | Limita los eventos por tipo. | Opcional (por defecto: Todos) | Elija un tipo o todos. | - |
+| **Severidad** | Conserva eventos vinculados a señales de gravedad igual o superior a la elegida. | Opcional (por defecto: Todos) | Elija un mínimo o todos. | - |
+| **Desde (UTC)** | Inicio UTC incluido. Una fecha sola empieza a las 00:00:00. | Opcional (por defecto: Vacío) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Hora no válida o inicio posterior al fin. |
+| **Hasta (UTC)** | Fin UTC incluido. Una fecha sola termina a las 23:59:59. | Opcional (por defecto: Vacío) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Hora no válida o fin anterior al inicio. |
+| **Aplicar** | Aplica los límites UTC escritos a los filtros actuales. | Botón | Pulse aquí o Intro en un campo horario. | Un intervalo no válido conserva el anterior. |
+| **Quitar filtros** | Quita todos los filtros incluidos ambos límites horarios. | Botón | Pulse para recuperar la lista completa. | - |
+| **Señales** | Resalta los eventos relacionados que pasan los filtros. Algunas señales no tienen filas. | Botón | Seleccione una señal. Repita para desmarcarla. | - |
+| **Evento** | Muestra detalles del evento y la cita de origen. | Botón | Seleccione una fila de evento. | - |
+| **x** | Cierra el panel de detalles del evento. | Botón | Pulse x. | - |
+
+Qué escribe y muestra:
+
+- Al cargar, el visor comprueba la cadena de auditoría, run_finished y los hashes registrados de statistics.json y, si figura, timeline.jsonl. Sin este último no hay filas de eventos. Al releer una línea modificada se rechaza.
+- La apertura de resultados, los cambios de filtros u orden horario y la selección de señales o eventos se registran en logs/review.jsonl de la ejecución. Si falla la escritura, las entradas se guardan para la próxima ejecución. Los informes no cambian.
+
+La evidencia nunca se modifica: las herramientas Rakvor solo la leen. Cada resultado es una señal, no un veredicto: dice lo que se observó, no lo que prueba.
+<!-- help:end -->

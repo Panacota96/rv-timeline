@@ -285,6 +285,15 @@
     "intake_date": "Registrado en la recepción (UTC)"
   },
   "ui": {
+    "hashinv": "rv-hashinv",
+    "pdfauth": "rv-pdfauth",
+    "imgauth": "rv-imgauth",
+    "rsmf": "rv-rsmf",
+    "mailauth": "rv-mailauth",
+    "certcheck": "rv-certcheck",
+    "avauth": "rv-avauth",
+    "utc": "UTC",
+    "close_event": "x",
     "window_title": "Rakvor",
     "audit_note": "Cada acción queda registrada en un log de auditoría encadenado: al verificarlo se detecta una entrada editada, borrada o reordenada.",
     "evidence": "1. Evidencia",
@@ -443,5 +452,380 @@
     "media.tag.tagged": "Etiquetas escritas (ID3 TDTG)",
     "media.tag.released": "Publicación original (ID3 TDOR)",
     "media.tag.date": "Etiqueta de fecha del archivo multimedia"
+  },
+  "help": {
+    "panel": {
+      "open": "Cómo usar",
+      "open_tip": "Ayuda de esta pantalla: para qué sirve, los pasos, cada campo (obligatorio u opcional) y lo que escribe.",
+      "title": "Cómo usar",
+      "close": "Cerrar",
+      "screens": "Pantalla:",
+      "purpose": "Para qué sirve esta pantalla",
+      "steps": "Pasos",
+      "fields": "Campos y botones",
+      "required_note": "Los campos marcados con * son obligatorios. Pase el ratón sobre un campo de la ventana para ver qué significa.",
+      "col_field": "Campo (como se ve)",
+      "col_meaning": "Qué significa",
+      "col_required": "¿Obligatorio?",
+      "col_input": "Qué escribir",
+      "col_validation": "No es válido si",
+      "yes": "Obligatorio",
+      "no": "Opcional",
+      "button": "Botón",
+      "default": "por defecto: %{value}",
+      "outputs": "Qué escribe y muestra",
+      "read_only": "La evidencia nunca se modifica: las herramientas Rakvor solo la leen. Cada resultado es una señal, no un veredicto: dice lo que se observó, no lo que prueba.",
+      "guide": "Guía completa (español)",
+      "guide_file": "quick-guide.es.md",
+      "guide_open": "Abrir la guía",
+      "guide_missing": "No se encuentra junto a este programa (copia portátil o compilación de desarrollo): vea docs/quick-guide.es.md en el zip de la versión o en el repositorio.",
+      "escape": "La tecla Escape también cierra este panel."
+    },
+    "main": {
+      "title": "Crear una cronología",
+      "purpose": "Compare horas de ejecuciones registradas sin abrir las evidencias.",
+      "steps": [
+        "Elija la carpeta del caso. Compruebe el ID del caso y el número de elementos registrados.",
+        "Elija herramientas y un intervalo UTC. Salga de los campos de hora y números para aplicarlos. Las horas y los números no válidos conservan los ajustes anteriores.",
+        "Revise los ajustes de informes y confianza, cree la cronología y revise las exclusiones y los límites antes de interpretar las señales.",
+        "Solo aportan eventos las ejecuciones compatibles que pasan los controles de cadena de auditoría, finalización y hashes de archivos de entrada."
+      ],
+      "outputs": [
+        "El caso registra la creación en case-log.jsonl. En runs/rv-timeline/RUN-ID/, logs/audit.jsonl registra los hashes SHA-256 de logs/environment.json, logs/hashes.csv, los informes siguientes y reports/timeline.jsonl si se genera.",
+        "reports/statistics y reports/items/NNNNN-name/{technical,summary,custody} usan .json, .LANG.html y .LANG.pdf. Un sello de tiempo obtenido añade logs/timestamp-SEQ.tsr y .json. Se registra el SHA-256 del sello.",
+        "logs/audit.log es una copia legible que no se verifica. Si la cadena pasa la verificación, no se detectó ninguna entrada editada, eliminada o reordenada. Detectar un truncamiento o una reescritura completa requiere una referencia externa."
+      ],
+      "field": {
+        "ui_lang": {
+          "meaning": "Cambia el idioma de la interfaz y la ayuda sin afectar los informes.",
+          "input": "English, Español, Français",
+          "required": "no",
+          "default": "English",
+          "validation": ""
+        },
+        "case_dir": {
+          "meaning": "Contiene las ejecuciones registradas y recibe la nueva.",
+          "input": "Escriba la ruta o arrastre la carpeta que contiene case.json.",
+          "required": "yes",
+          "default": "",
+          "validation": "Vacía o no se puede abrir y verificar el caso."
+        },
+        "browse": {
+          "meaning": "Abre el selector de carpetas de caso de Windows.",
+          "input": "Elija la carpeta con case.json.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_latest": {
+          "meaning": "Carga resultados de la última carpeta de ejecución por orden de nombre que contiene logs/audit.jsonl.",
+          "input": "Úselo si aparece una ejecución previa.",
+          "required": "button",
+          "default": "",
+          "validation": "Ejecución sin terminar, cadena no válida o fallo al verificar archivos."
+        },
+        "display_zone": {
+          "meaning": "Fija la hora local junto a UTC sin cambiar el orden de eventos.",
+          "input": "UTC, America/Bogota, Europe/Paris",
+          "required": "no",
+          "default": "UTC",
+          "validation": ""
+        },
+        "offset": {
+          "meaning": "Sustituye la zona de visualización si se acepta.",
+          "input": "Indique un desfase fijo como -05:00. Borrarlo conserva la zona.",
+          "required": "no",
+          "default": "Vacío",
+          "validation": "Zona desconocida o desfase fuera de -14:00 a +14:00."
+        },
+        "hashinv": {
+          "meaning": "Incluye ejecuciones compatibles de rv-hashinv que pasan las verificaciones de origen.",
+          "input": "Desmarque para excluir esta herramienta.",
+          "required": "no",
+          "default": "Activado",
+          "validation": "No se puede desmarcar la última herramienta seleccionada."
+        },
+        "pdfauth": {
+          "meaning": "Incluye ejecuciones compatibles de rv-pdfauth que pasan las verificaciones de origen.",
+          "input": "Desmarque para excluir esta herramienta.",
+          "required": "no",
+          "default": "Activado",
+          "validation": "No se puede desmarcar la última herramienta seleccionada."
+        },
+        "imgauth": {
+          "meaning": "Incluye ejecuciones compatibles de rv-imgauth que pasan las verificaciones de origen.",
+          "input": "Desmarque para excluir esta herramienta.",
+          "required": "no",
+          "default": "Activado",
+          "validation": "No se puede desmarcar la última herramienta seleccionada."
+        },
+        "rsmf": {
+          "meaning": "Incluye ejecuciones compatibles de rv-rsmf que pasan las verificaciones de origen.",
+          "input": "Desmarque para excluir esta herramienta.",
+          "required": "no",
+          "default": "Activado",
+          "validation": "No se puede desmarcar la última herramienta seleccionada."
+        },
+        "mailauth": {
+          "meaning": "Incluye ejecuciones compatibles de rv-mailauth que pasan las verificaciones de origen.",
+          "input": "Desmarque para excluir esta herramienta.",
+          "required": "no",
+          "default": "Activado",
+          "validation": "No se puede desmarcar la última herramienta seleccionada."
+        },
+        "certcheck": {
+          "meaning": "Incluye ejecuciones compatibles de rv-certcheck que pasan las verificaciones de origen.",
+          "input": "Desmarque para excluir esta herramienta.",
+          "required": "no",
+          "default": "Activado",
+          "validation": "No se puede desmarcar la última herramienta seleccionada."
+        },
+        "avauth": {
+          "meaning": "Incluye ejecuciones compatibles de rv-avauth que pasan las verificaciones de origen.",
+          "input": "Desmarque para excluir esta herramienta.",
+          "required": "no",
+          "default": "Activado",
+          "validation": "No se puede desmarcar la última herramienta seleccionada."
+        },
+        "window_from": {
+          "meaning": "Inicio UTC incluido. Una fecha sola empieza a las 00:00:00.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Vacío",
+          "validation": "Hora no válida o inicio posterior al fin."
+        },
+        "window_to": {
+          "meaning": "Fin UTC incluido. Una fecha sola termina a las 23:59:59.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Vacío",
+          "validation": "Hora no válida o fin anterior al inicio."
+        },
+        "clock_skew": {
+          "meaning": "Tolerancia para diferencias de reloj entre fuentes. Una zona desconocida puede ampliarla.",
+          "input": "Segundos enteros de 0 a 604800.",
+          "required": "no",
+          "default": "300",
+          "validation": "No es un entero dentro del intervalo."
+        },
+        "max_events": {
+          "meaning": "Limita los eventos conservados tras el filtro horario. Revise el informe por si la cobertura es parcial.",
+          "input": "Entero positivo. Se ignoran espacios, comas y guiones bajos.",
+          "required": "no",
+          "default": "5000000",
+          "validation": "Cero o entero sin signo de 64 bits no válido."
+        },
+        "timesketch": {
+          "meaning": "Genera la lista de eventos para Timesketch y el visor.",
+          "input": "Mantenga marcado para listar eventos.",
+          "required": "no",
+          "default": "Activado",
+          "validation": ""
+        },
+        "report_lang": {
+          "meaning": "Elige los idiomas de los informes. Los formularios de custodia usan inglés y francés (Francia) o español (Colombia).",
+          "input": "Elija un idioma o los tres.",
+          "required": "no",
+          "default": "English",
+          "validation": ""
+        },
+        "examiner": {
+          "meaning": "Identifica al examinador en informes y registros.",
+          "input": "Indique un nombre o deje vacío para usar el usuario de Windows.",
+          "required": "no",
+          "default": "Usuario de Windows",
+          "validation": ""
+        },
+        "tsa": {
+          "meaning": "Solicita un sello RFC 3161 de la cabecera de auditoría en ese momento. Si falla queda pendiente.",
+          "input": "Desmarque para trabajar sin conexión.",
+          "required": "no",
+          "default": "Activado",
+          "validation": ""
+        },
+        "tsa_url": {
+          "meaning": "Define la autoridad de sellado si está activado.",
+          "input": "URL RFC 3161 (http://, https://)",
+          "required": "no",
+          "default": "http://timestamp.digicert.com",
+          "validation": "Dirección no válida o respuesta inutilizable deja la solicitud pendiente."
+        },
+        "sign_cert": {
+          "meaning": "Activa la firma de PDF.",
+          "input": "Ruta a un archivo PKCS#12 con clave privada RSA.",
+          "required": "no",
+          "default": "Vacío",
+          "validation": "Falta el archivo o no se puede cargar el certificado."
+        },
+        "browse_cert": {
+          "meaning": "Abre el selector de certificados de Windows.",
+          "input": ".p12 / .pfx",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "sign_pass": {
+          "meaning": "Desbloquea el certificado seleccionado en memoria.",
+          "input": "Indique la contraseña si se requiere.",
+          "required": "no",
+          "default": "Vacío",
+          "validation": "Contraseña incorrecta para el archivo elegido."
+        },
+        "start": {
+          "meaning": "Verifica las ejecuciones de origen y usa los datos aceptados.",
+          "input": "Revise los ajustes e inicie una vez.",
+          "required": "button",
+          "default": "",
+          "validation": "Caso no válido, ejecución en curso o archivo de firma inutilizable."
+        },
+        "cancel": {
+          "meaning": "Solicita parar antes de la próxima ejecución de origen y generar informes parciales si se detecta. Puede llegar tarde y no tener efecto.",
+          "input": "Pulse durante la creación.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_report": {
+          "meaning": "Abre reports/statistics.LANG.html en el primer idioma de informe.",
+          "input": "Úselo tras la creación.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_logs": {
+          "meaning": "Abre la carpeta logs de esta ejecución.",
+          "input": "Úselo tras la creación.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_timeline": {
+          "meaning": "Muestra los resultados cargados en el visor.",
+          "input": "Úselo debajo de las señales.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        }
+      }
+    },
+    "viewer": {
+      "title": "Revisar eventos",
+      "purpose": "Rastree los eventos hasta sus fuentes. Una señal orienta la revisión, no es un veredicto.",
+      "steps": [
+        "Elija qué hora aparece primero. Filtre la lista y aplique los límites UTC.",
+        "Seleccione una señal para resaltar eventos relacionados. Seleccione una fila para ver el archivo, SHA-256 y puntero."
+      ],
+      "outputs": [
+        "Al cargar, el visor comprueba la cadena de auditoría, run_finished y los hashes registrados de statistics.json y, si figura, timeline.jsonl. Sin este último no hay filas de eventos. Al releer una línea modificada se rechaza.",
+        "La apertura de resultados, los cambios de filtros u orden horario y la selección de señales o eventos se registran en logs/review.jsonl de la ejecución. Si falla la escritura, las entradas se guardan para la próxima ejecución. Los informes no cambian."
+      ],
+      "field": {
+        "ui_lang": {
+          "meaning": "Cambia el idioma de la interfaz y la ayuda sin afectar los informes.",
+          "input": "English, Español, Français",
+          "required": "no",
+          "default": "English",
+          "validation": ""
+        },
+        "back": {
+          "meaning": "Vuelve al formulario y quita las selecciones de evento y señal.",
+          "input": "Pulse para volver.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "zone_toggle": {
+          "meaning": "Muestra primero la zona de la cronología si se conoce la zona de origen.",
+          "input": "Seleccione la zona de la cronología.",
+          "required": "no",
+          "default": "UTC",
+          "validation": ""
+        },
+        "utc": {
+          "meaning": "Muestra UTC primero para zonas conocidas. Las desconocidas conservan la hora original.",
+          "input": "UTC",
+          "required": "no",
+          "default": "UTC",
+          "validation": ""
+        },
+        "filter_tool": {
+          "meaning": "Limita los eventos por herramienta de origen.",
+          "input": "Elija una herramienta o todas.",
+          "required": "no",
+          "default": "Todos",
+          "validation": ""
+        },
+        "filter_item": {
+          "meaning": "Limita los eventos a un elemento de evidencia.",
+          "input": "Elija un elemento o todos.",
+          "required": "no",
+          "default": "Todos",
+          "validation": ""
+        },
+        "filter_kind": {
+          "meaning": "Limita los eventos por tipo.",
+          "input": "Elija un tipo o todos.",
+          "required": "no",
+          "default": "Todos",
+          "validation": ""
+        },
+        "filter_severity": {
+          "meaning": "Conserva eventos vinculados a señales de gravedad igual o superior a la elegida.",
+          "input": "Elija un mínimo o todos.",
+          "required": "no",
+          "default": "Todos",
+          "validation": ""
+        },
+        "window_from": {
+          "meaning": "Inicio UTC incluido. Una fecha sola empieza a las 00:00:00.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Vacío",
+          "validation": "Hora no válida o inicio posterior al fin."
+        },
+        "window_to": {
+          "meaning": "Fin UTC incluido. Una fecha sola termina a las 23:59:59.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Vacío",
+          "validation": "Hora no válida o fin anterior al inicio."
+        },
+        "apply": {
+          "meaning": "Aplica los límites UTC escritos a los filtros actuales.",
+          "input": "Pulse aquí o Intro en un campo horario.",
+          "required": "button",
+          "default": "",
+          "validation": "Un intervalo no válido conserva el anterior."
+        },
+        "clear_filters": {
+          "meaning": "Quita todos los filtros incluidos ambos límites horarios.",
+          "input": "Pulse para recuperar la lista completa.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "signals": {
+          "meaning": "Resalta los eventos relacionados que pasan los filtros. Algunas señales no tienen filas.",
+          "input": "Seleccione una señal. Repita para desmarcarla.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "event_details": {
+          "meaning": "Muestra detalles del evento y la cita de origen.",
+          "input": "Seleccione una fila de evento.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "close_event": {
+          "meaning": "Cierra el panel de detalles del evento.",
+          "input": "Pulse x.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        }
+      }
+    }
   }
 }

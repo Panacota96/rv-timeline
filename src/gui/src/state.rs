@@ -177,7 +177,7 @@ fn sev_name(s: Severity) -> &'static str {
 
 impl GuiState {
     /// Records a user action with the time it happened (written to the audit log when the build starts).
-    fn note(&mut self, action: &str, mut details: Value) {
+    pub(crate) fn note(&mut self, action: &str, mut details: Value) {
         if let Some(o) = details.as_object_mut() {
             o.insert("at_utc".into(), json!(rv_timeline_core::time::utc_now()));
         }
