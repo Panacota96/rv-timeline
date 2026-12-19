@@ -41,6 +41,26 @@ flowchart TB
     GUI -. "read back a finished build<br/>(digest-checked)" .-> AU
 ```
 
+## Developer walkthrough
+
+[Core API](../src/core/src/lib.rs) · [Reading run records](theory.md#how-to-interpret-a-run-record)
+
+**Why can two identical clock readings display differently?**
+
+An explicit offset places a reading at an instant. An unknown zone leaves a wall-clock reading without that anchor. Converting it would invent a time relationship.
+
+Read [B6 UTC, zones and display zones](theory.md#b6-utc-zones-and-display-zones) and inspect [engine.rs](../src/core/src/engine.rs).
+Before running the test, predict which result the caller should surface and which conclusion would
+require more evidence. From the repository root, after [setting up the build](development.md), run
+
+```sh
+cargo test --locked -p rv-timeline-core --lib utc_formats_and_unknown_zone_is_never_converted
+```
+
+Expect one matching test to pass. A run with zero matching tests leaves this example unchecked.
+
+In the November fixture the unknown-zone reading stays at 10:00. With an explicit UTC instant the Paris display reads 11:00 CET. Keep zone provenance when sorting events.
+
 ## Modules
 
 | Module | Responsibility |

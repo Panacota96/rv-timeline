@@ -1,12 +1,8 @@
 //! RV Timeline core library.
 //!
-//! The core does all the work and never prints: front-ends (CLI, GUI) call [`run::run`] and
-//! render the [`events::Event`] stream it emits.
-//!
-//! ```text
-//! input ──► hash (1–2 algorithms, one read) ──► analyzer ──► duplicates ──► reports
-//!   └──────────────── every step appended to the hash-chained audit log ───────────┘
-//! ```
+//! [`run::run_timeline`] builds a timeline from case runs. Follow the readers for source time
+//! semantics and the engine for ordering and display. An unknown time zone stays unknown.
+//! The front-ends render the [`events::Event`] stream.
 
 pub mod analyzer;
 pub mod audit;
@@ -38,7 +34,6 @@ pub const TOOL_NAME: &str = "rv-timeline";
 /// release never changes Cargo.lock (CI builds with --locked).
 pub const TOOL_VERSION: &str = env!("RV_VERSION");
 
-/// This tool's place in a shared case folder (see docs/case-folder.md). The reference rv-timeline is the
-/// INTAKE tool (it registers evidence); tools scaffolded from it are ANALYSIS tools (they verify every item
-/// against the registry). The scaffold flips this one constant together with `case_role` in .forge.json.
+/// This tool uses the analysis role in a shared case. RV HashInv owns evidence registration.
+/// See docs/case-folder.md for the distinction between intake and analysis.
 pub const CASE_ROLE: CaseRole = CaseRole::Analysis;

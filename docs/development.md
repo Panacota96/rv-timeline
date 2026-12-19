@@ -1,5 +1,7 @@
 # Development, CI/CD and releases
 
+[Trace one result from theory to a core test](architecture.md#developer-walkthrough) · [Theory of operation](theory.md)
+
 For the project's state, layout and open work start with [HANDOFF.md](HANDOFF.md); the design decisions are in
 [adr/](adr/). This page is the developer's reference: how to build and test, how the readers work and how to add
 one, the conventions they follow, the sample case and its ground truth, and how CI and releases run.
