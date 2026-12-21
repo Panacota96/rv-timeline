@@ -638,7 +638,7 @@
         },
         "tsa": {
           "meaning": "Solicita un sello RFC 3161 de la cabecera de auditoría en ese momento. Si falla queda pendiente.",
-          "input": "Desmarque para trabajar sin conexión.",
+          "input": "Desmarcar la casilla solo evita la solicitud del sello de tiempo. Para evitar también la búsqueda de actualizaciones, defina RV_NO_UPDATE_CHECK=1 antes de iniciar la aplicación.",
           "required": "no",
           "default": "Activado",
           "validation": ""

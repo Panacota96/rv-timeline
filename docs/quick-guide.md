@@ -324,7 +324,7 @@ Compare times from recorded tool runs without opening the evidence.
 | **Write timeline.jsonl (Timesketch import)** | Writes the event list for Timesketch and the viewer. | Optional (default: On) | Keep checked to list events. | - |
 | **Report language** | Selects report languages. Custody forms use English and either French (France) or Spanish (Colombia). | Optional (default: English) | Choose one language or all three. | - |
 | **Examiner** | Names the examiner in reports and logs. | Optional (default: Windows user) | Enter a name or leave blank for the Windows user. | - |
-| **Trusted timestamp** | Requests an RFC 3161 timestamp of the audit head at that point. Failure leaves it pending. | Optional (default: On) | Untick to work offline. | - |
+| **Trusted timestamp** | Requests an RFC 3161 timestamp of the audit head at that point. Failure leaves it pending. | Optional (default: On) | Unticking this box only stops the timestamp request. To skip the update check too, set RV_NO_UPDATE_CHECK=1 before starting the app. | - |
 | **Trusted timestamp** | Sets the timestamp authority when enabled. | Optional (default: http://timestamp.digicert.com) | RFC 3161 URL (http://, https://) | Invalid address or no usable response leaves the request pending. |
 | **Signing certificate (.p12/.pfx)** | Enables PDF signing. | Optional (default: Empty) | Path to a PKCS#12 file with an RSA private key. | Missing file or certificate cannot be loaded. |
 | **Browse…** | Opens the Windows certificate picker. | Button | .p12 / .pfx | - |

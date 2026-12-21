@@ -638,7 +638,7 @@
         },
         "tsa": {
           "meaning": "Requests an RFC 3161 timestamp of the audit head at that point. Failure leaves it pending.",
-          "input": "Untick to work offline.",
+          "input": "Unticking this box only stops the timestamp request. To skip the update check too, set RV_NO_UPDATE_CHECK=1 before starting the app.",
           "required": "no",
           "default": "On",
           "validation": ""

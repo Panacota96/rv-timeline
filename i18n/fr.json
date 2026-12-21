@@ -638,7 +638,7 @@
         },
         "tsa": {
           "meaning": "Demande un horodatage RFC 3161 de la tête de chaîne à cet instant. En cas d'échec, il reste en attente.",
-          "input": "Décochez pour travailler hors ligne.",
+          "input": "Décocher cette case bloque uniquement la demande d'horodatage. Pour éviter aussi la recherche de mises à jour, définissez RV_NO_UPDATE_CHECK=1 avant de lancer l'application.",
           "required": "no",
           "default": "Activé",
           "validation": ""
