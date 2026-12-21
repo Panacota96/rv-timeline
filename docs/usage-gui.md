@@ -7,6 +7,30 @@ label at once and is independent of the report language.
 
 ![Main window after building the timeline of the sample case: runs considered and signals](images/gui-main.png)
 
+## How to use (help in the app)
+
+The **How to use** button (top bar, right) opens a panel over the window: what the window is for, the steps in
+order, a table of every field and button (its label as shown, what it means, whether it is required, and the default
+when it is optional, what to enter, what makes it invalid), what the run writes and where, and the path of the full
+guide in the install folder (`docs\quick-guide.md`, in the interface language). **Close** or Escape closes it. In the
+form, required fields end with ` *`, and hovering over a field shows the same meaning. Opening and closing the panel
+are recorded with your other choices (`ui_help_opened`, `ui_help_screen_selected`, `ui_help_guide_opened`, `ui_help_closed`). The same text,
+generated from the same data, is in [quick-guide.md](quick-guide.md) ("In-app help").
+
+```mermaid
+flowchart LR
+    B["How to use<br/>(top bar)"] --> P["Help panel"]
+    P --> S["purpose · steps"]
+    P --> F["fields table<br/>label · meaning · required/default · input · invalid when"]
+    P --> O["outputs<br/>logs + reports or runs/rv-timeline/RUN-ID"]
+    P --> G["docs\quick-guide*.md<br/>in the install folder"]
+    D[("i18n/LANG.json<br/>section help")] --> P
+    D --> Q["quick guide tables<br/>(generated, tested)"]
+    D --> T["hover text and * on<br/>required fields"]
+```
+
+Help opens on the current screen. Switch between build and review in the panel. Help actions join the next build's audit log.
+
 ## Workflow
 
 ```mermaid

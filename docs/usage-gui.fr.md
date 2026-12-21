@@ -9,6 +9,31 @@ Français, en haut à droite) change tous les libellés d'un coup et est indépe
 
 ![Fenêtre principale après la construction de la chronologie de l'affaire d'exemple : exécutions examinées et signaux](images/gui-main.png)
 
+## Mode d'emploi (aide intégrée)
+
+Le bouton **Mode d'emploi** (barre du haut, à droite) ouvre un panneau au-dessus de la fenêtre : à quoi elle sert, les
+étapes dans l'ordre, un tableau de chaque champ et bouton (son libellé tel qu'affiché, ce qu'il signifie, s'il est
+obligatoire et, s'il est facultatif, sa valeur par défaut, quoi saisir, ce qui le rend invalide), ce que l'exécution
+écrit et où, et le chemin du guide complet dans le dossier d'installation (`docs\quick-guide.fr.md`, dans la langue de
+l'interface). **Fermer** ou Échap le ferme. Dans le formulaire, les champs obligatoires se terminent par ` *`, et le
+survol d'un champ affiche la même signification. L'ouverture et la fermeture du panneau sont consignées avec vos
+autres choix (`ui_help_opened`, `ui_help_screen_selected`, `ui_help_guide_opened`, `ui_help_closed`). Le même texte, généré depuis les mêmes
+données, est dans [quick-guide.fr.md](quick-guide.fr.md) (« Aide intégrée »).
+
+```mermaid
+flowchart LR
+    B["Mode d'emploi<br/>(barre du haut)"] --> P["Panneau d'aide"]
+    P --> S["à quoi elle sert · étapes"]
+    P --> F["tableau des champs<br/>libellé · sens · obligatoire/défaut · saisie · invalide si"]
+    P --> O["sorties<br/>journaux + rapports ou runs/rv-timeline/RUN-ID"]
+    P --> G["docs\quick-guide*.md<br/>dans le dossier d'installation"]
+    D[("i18n/LANG.json<br/>section help")] --> P
+    D --> Q["tableaux du guide rapide<br/>(générés, testés)"]
+    D --> T["texte au survol et * sur<br/>les champs obligatoires"]
+```
+
+L'aide s'ouvre sur l'écran actuel. Passez de la création à l'examen dans le panneau. Les actions d'aide rejoignent le journal d'audit de la prochaine exécution.
+
 ## Déroulement
 
 ```mermaid

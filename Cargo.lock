@@ -3559,6 +3559,7 @@ dependencies = [
  "rfd",
  "rv-timeline-core",
  "serde_json",
+ "tempfile",
  "winresource",
 ]
 

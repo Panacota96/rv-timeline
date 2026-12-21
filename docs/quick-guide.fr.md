@@ -302,3 +302,92 @@ flowchart TB
 Toutes les sorties vont dans le dossier de l'affaire, sous `<CASE>/runs/rv-timeline/<RUN-ID>/` ; `--out` est accepté et
 ignoré. Gardez tout le dossier de l'affaire : le dossier des journaux de la construction est la preuve de ce qui a été
 lu et fait.
+
+## Aide intégrée
+
+Utilisez **Mode d'emploi** dans la barre du haut. **Fermer** ou Échap ferme le panneau. **Ouvrir le guide** ouvre ce guide.
+
+L'aide s'ouvre sur l'écran actuel. Passez de la création à l'examen dans le panneau. Les actions d'aide rejoignent le journal d'audit de la prochaine exécution.
+
+<!-- help:begin (generated from i18n help data: do not edit by hand) -->
+
+### Créer une chronologie
+
+Comparez les heures des exécutions enregistrées sans ouvrir les éléments de preuve.
+
+1. Choisissez le dossier de l'affaire. Vérifiez l'identifiant de l'affaire et le nombre d'éléments enregistrés.
+2. Choisissez les outils et un intervalle UTC. Quittez les champs horaires et numériques pour appliquer la saisie. Les heures et nombres invalides conservent les réglages précédents.
+3. Vérifiez les réglages des rapports et de confiance, créez la chronologie puis examinez les exclusions et les limites avant d'interpréter les signaux.
+4. Seules les exécutions compatibles qui passent les contrôles de chaîne d'audit, de fin d'exécution et d'empreintes des fichiers d'entrée fournissent des événements.
+
+| Champ (tel qu'affiché) | Ce qu'il signifie | Obligatoire ? | Quoi saisir | Invalide si |
+| --- | --- | --- | --- | --- |
+| **Langue de l'interface** | Change la langue de l'interface et de l'aide indépendamment des rapports. | Facultatif (par défaut : English) | English, Español, Français | - |
+| **Dossier de l'affaire** | Contient les exécutions enregistrées et accueille la nouvelle. | Obligatoire | Saisissez le chemin ou déposez le dossier contenant case.json. | Vide ou impossible d'ouvrir et de vérifier l'affaire. |
+| **Parcourir…** | Ouvre le sélecteur Windows de dossier d'affaire. | Bouton | Choisissez le dossier contenant case.json. | - |
+| **Ouvrir la dernière chronologie de cette affaire** | Charge les résultats du dernier dossier d'exécution par ordre de nom contenant logs/audit.jsonl. | Bouton | Utilisez ce bouton si une exécution antérieure apparaît. | Exécution inachevée, chaîne invalide ou échec de vérification des fichiers. |
+| **Fuseau d'affichage** | Définit l'heure locale affichée avec UTC sans changer l'ordre des événements. | Facultatif (par défaut : UTC) | UTC, America/Bogota, Europe/Paris | - |
+| **ou un décalage fixe, p. ex. -05:00** | Remplace le fuseau d'affichage si la saisie est acceptée. | Facultatif (par défaut : Vide) | Saisissez un décalage fixe comme -05:00. Effacer le texte conserve le fuseau. | Fuseau inconnu ou décalage hors de la plage de -14:00 à +14:00. |
+| **rv-hashinv** | Inclut les exécutions compatibles de rv-hashinv qui passent les contrôles de source. | Facultatif (par défaut : Activé) | Décochez pour exclure cet outil. | Impossible de décocher le dernier outil sélectionné. |
+| **rv-pdfauth** | Inclut les exécutions compatibles de rv-pdfauth qui passent les contrôles de source. | Facultatif (par défaut : Activé) | Décochez pour exclure cet outil. | Impossible de décocher le dernier outil sélectionné. |
+| **rv-imgauth** | Inclut les exécutions compatibles de rv-imgauth qui passent les contrôles de source. | Facultatif (par défaut : Activé) | Décochez pour exclure cet outil. | Impossible de décocher le dernier outil sélectionné. |
+| **rv-rsmf** | Inclut les exécutions compatibles de rv-rsmf qui passent les contrôles de source. | Facultatif (par défaut : Activé) | Décochez pour exclure cet outil. | Impossible de décocher le dernier outil sélectionné. |
+| **rv-mailauth** | Inclut les exécutions compatibles de rv-mailauth qui passent les contrôles de source. | Facultatif (par défaut : Activé) | Décochez pour exclure cet outil. | Impossible de décocher le dernier outil sélectionné. |
+| **rv-certcheck** | Inclut les exécutions compatibles de rv-certcheck qui passent les contrôles de source. | Facultatif (par défaut : Activé) | Décochez pour exclure cet outil. | Impossible de décocher le dernier outil sélectionné. |
+| **rv-avauth** | Inclut les exécutions compatibles de rv-avauth qui passent les contrôles de source. | Facultatif (par défaut : Activé) | Décochez pour exclure cet outil. | Impossible de décocher le dernier outil sélectionné. |
+| **Du (UTC)** | Début UTC inclus. Une date seule commence à 00:00:00. | Facultatif (par défaut : Vide) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Heure invalide ou début après la fin. |
+| **Au (UTC)** | Fin UTC incluse. Une date seule se termine à 23:59:59. | Facultatif (par défaut : Vide) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Heure invalide ou fin avant le début. |
+| **Décalage d'horloge toléré (s)** | Tolérance des écarts d'horloge entre sources. Un fuseau inconnu peut l'élargir. | Facultatif (par défaut : 300) | Secondes entières de 0 à 604800. | Entier hors limites ou saisie non entière. |
+| **Nombre maximal d'événements** | Limite les événements gardés après le filtre horaire. Vérifiez dans le rapport si la couverture est partielle. | Facultatif (par défaut : 5000000) | Entier positif. Espaces, virgules et traits de soulignement ignorés. | Zéro ou entier non signé de 64 bits invalide. |
+| **Écrire timeline.jsonl (import Timesketch)** | Écrit la liste des événements pour Timesketch et la visionneuse. | Facultatif (par défaut : Activé) | Laissez coché pour afficher les événements. | - |
+| **Langue des rapports** | Choisit les langues des rapports. Les formulaires de garde utilisent l'anglais et le français (France) ou l'espagnol (Colombie). | Facultatif (par défaut : English) | Choisissez une langue ou les trois. | - |
+| **Expert** | Identifie l'examinateur dans les rapports et journaux. | Facultatif (par défaut : Utilisateur Windows) | Saisissez un nom ou laissez vide pour utiliser le nom Windows. | - |
+| **Horodatage de confiance** | Demande un horodatage RFC 3161 de la tête de chaîne à cet instant. En cas d'échec, il reste en attente. | Facultatif (par défaut : Activé) | Décocher cette case bloque uniquement la demande d'horodatage. Pour éviter aussi la recherche de mises à jour, définissez RV_NO_UPDATE_CHECK=1 avant de lancer l'application. | - |
+| **Horodatage de confiance** | Définit l'autorité d'horodatage si la demande est activée. | Facultatif (par défaut : http://timestamp.digicert.com) | URL RFC 3161 (http://, https://) | Adresse invalide ou réponse inutilisable, la demande reste en attente. |
+| **Certificat de signature (.p12/.pfx)** | Active la signature des PDF. | Facultatif (par défaut : Vide) | Chemin du fichier PKCS#12 avec clé privée RSA. | Fichier absent ou chargement du certificat impossible. |
+| **Parcourir…** | Ouvre le sélecteur de certificat Windows. | Bouton | .p12 / .pfx | - |
+| **Mot de passe du certificat** | Déverrouille le certificat choisi en mémoire. | Facultatif (par défaut : Vide) | Saisissez son mot de passe si nécessaire. | Mot de passe incorrect pour le fichier choisi. |
+| **Construire la chronologie** | Vérifie les exécutions sources et utilise les données acceptées. | Bouton | Vérifiez les réglages et lancez une fois. | Affaire invalide, exécution en cours ou fichier de signature inutilisable. |
+| **Annuler** | Demande un arrêt avant la prochaine exécution source et des rapports partiels si la demande est détectée. Une demande tardive peut rester sans effet. | Bouton | Cliquez pendant la création. | - |
+| **Ouvrir le rapport** | Ouvre reports/statistics.LANG.html dans la première langue de rapport. | Bouton | Utilisez après la création. | - |
+| **Ouvrir le dossier des journaux** | Ouvre le dossier logs de cette exécution. | Bouton | Utilisez après la création. | - |
+| **Ouvrir la vue chronologique** | Affiche les résultats chargés dans la visionneuse. | Bouton | Utilisez sous les signaux. | - |
+
+Ce qu'il écrit et affiche:
+
+- L'affaire consigne la création dans case-log.jsonl. Dans runs/rv-timeline/RUN-ID/, logs/audit.jsonl consigne les empreintes SHA-256 de logs/environment.json, logs/hashes.csv, des rapports suivants et de reports/timeline.jsonl si ce fichier est produit.
+- reports/statistics et reports/items/NNNNN-name/{technical,summary,custody} utilisent .json, .LANG.html et .LANG.pdf. Un horodatage réussi ajoute logs/timestamp-SEQ.tsr et .json. Le SHA-256 du jeton est consigné.
+- logs/audit.log est une copie lisible qui n'est pas vérifiée. Si la chaîne passe la vérification, aucune entrée modifiée, supprimée ou déplacée n'a été détectée. Détecter une troncature ou une réécriture complète exige un point d'ancrage externe.
+
+### Examiner les événements
+
+Retrouvez les sources des événements. Un signal guide l'examen sans constituer un verdict.
+
+1. Choisissez l'heure affichée en premier. Filtrez la liste puis appliquez les bornes UTC.
+2. Sélectionnez un signal pour surligner les événements associés. Sélectionnez une ligne pour voir le fichier, le SHA-256 et le pointeur.
+
+| Champ (tel qu'affiché) | Ce qu'il signifie | Obligatoire ? | Quoi saisir | Invalide si |
+| --- | --- | --- | --- | --- |
+| **Langue de l'interface** | Change la langue de l'interface et de l'aide indépendamment des rapports. | Facultatif (par défaut : English) | English, Español, Français | - |
+| **Retour** | Revient au formulaire et efface les sélections d'événement et de signal. | Bouton | Cliquez pour revenir. | - |
+| **Heures d'abord en** | Affiche d'abord le fuseau de la chronologie si le fuseau source est connu. | Facultatif (par défaut : UTC) | Sélectionnez le fuseau de la chronologie. | - |
+| **UTC** | Affiche UTC en premier pour les fuseaux connus. Les fuseaux inconnus conservent l'heure source. | Facultatif (par défaut : UTC) | UTC | - |
+| **Outil** | Filtre les événements par outil source. | Facultatif (par défaut : Tous) | Choisissez un outil ou tous. | - |
+| **Élément de preuve** | Limite les événements à un élément de preuve. | Facultatif (par défaut : Tous) | Choisissez un élément ou tous. | - |
+| **Type** | Filtre les événements par type. | Facultatif (par défaut : Tous) | Choisissez un type ou tous. | - |
+| **Gravité** | Garde les événements liés à des signaux de gravité au moins égale au seuil choisi. | Facultatif (par défaut : Tous) | Choisissez un minimum ou tous. | - |
+| **Du (UTC)** | Début UTC inclus. Une date seule commence à 00:00:00. | Facultatif (par défaut : Vide) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Heure invalide ou début après la fin. |
+| **Au (UTC)** | Fin UTC incluse. Une date seule se termine à 23:59:59. | Facultatif (par défaut : Vide) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Heure invalide ou fin avant le début. |
+| **Appliquer** | Applique les bornes UTC saisies aux filtres actuels. | Bouton | Cliquez ou appuyez sur Entrée dans un champ horaire. | Un intervalle invalide conserve le précédent. |
+| **Effacer les filtres** | Supprime tous les filtres y compris les deux bornes horaires. | Bouton | Cliquez pour rétablir la liste complète. | - |
+| **Signaux** | Surligne les événements associés qui passent les filtres. Certains signaux sont sans lignes. | Bouton | Sélectionnez un signal. Répétez pour le désélectionner. | - |
+| **Événement** | Affiche les détails de l'événement et la référence source. | Bouton | Sélectionnez une ligne d'événement. | - |
+| **x** | Ferme le panneau de détails de l'événement. | Bouton | Cliquez sur x. | - |
+
+Ce qu'il écrit et affiche:
+
+- Au chargement, la visionneuse vérifie la chaîne d'audit, run_finished et les empreintes enregistrées de statistics.json et, si consigné, timeline.jsonl. Sans ce dernier fichier, aucune ligne d'événement. Une ligne modifiée est refusée à la relecture.
+- L'ouverture des résultats, les changements de filtres ou d'ordre des heures et la sélection de signaux ou d'événements sont consignés dans logs/review.jsonl de l'exécution. En cas d'échec, les entrées sont mises en attente pour la prochaine exécution. Les rapports restent inchangés.
+
+Les éléments de preuve ne sont jamais modifiés : les outils Rakvor les lisent seulement. Chaque résultat est un signal, pas un verdict : il dit ce qui a été observé, pas ce que cela prouve.
+<!-- help:end -->

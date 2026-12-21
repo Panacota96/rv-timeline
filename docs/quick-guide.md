@@ -284,3 +284,92 @@ flowchart TB
 
 Every output goes inside the case folder, under `<CASE>/runs/rv-timeline/<RUN-ID>/`; `--out` is accepted and
 ignored. Keep the whole case folder: the build's log folder is the proof of what was read and done.
+
+## In-app help
+
+Use **How to use** in the top bar. **Close** or Escape closes the panel. **Open the guide** opens this guide.
+
+Help opens on the current screen. Switch between build and review in the panel. Help actions join the next build's audit log.
+
+<!-- help:begin (generated from i18n help data: do not edit by hand) -->
+
+### Build a timeline
+
+Compare times from recorded tool runs without opening the evidence.
+
+1. Choose the case folder. Check the case ID and registered item count.
+2. Choose tools and a UTC window. Leave the time and numeric fields to apply them. Invalid times and numbers keep the previous settings.
+3. Check report and trust settings, build, then review excluded runs and limits before interpreting signals.
+4. Only supported runs that pass the audit chain, completion and input file digest checks contribute events.
+
+| Field (as shown) | What it means | Required? | What to enter | Invalid when |
+| --- | --- | --- | --- | --- |
+| **Interface language** | Changes the interface and help language independently of reports. | Optional (default: English) | English, Español, Français | - |
+| **Case folder** | Provides the recorded runs and receives this build. | Required | Type the path or drop the folder containing case.json. | Empty or the case cannot be opened and verified. |
+| **Browse…** | Opens the Windows case folder picker. | Button | Choose the folder containing case.json. | - |
+| **Open the latest timeline of this case** | Loads results from the last run folder in name order containing logs/audit.jsonl. | Button | Use when a prior build is listed. | Unfinished build, invalid chain or failed file checks. |
+| **Display zone** | Sets the local time shown alongside UTC without changing event order. | Optional (default: UTC) | UTC, America/Bogota, Europe/Paris | - |
+| **or a fixed offset, e.g. -05:00** | Overrides the display zone when accepted. | Optional (default: Empty) | Enter a fixed offset such as -05:00. Clearing alone keeps the zone. | Unknown zone or offset outside -14:00 to +14:00. |
+| **rv-hashinv** | Includes supported rv-hashinv runs that pass the source checks. | Optional (default: On) | Untick to exclude this tool. | The last selected tool cannot be cleared. |
+| **rv-pdfauth** | Includes supported rv-pdfauth runs that pass the source checks. | Optional (default: On) | Untick to exclude this tool. | The last selected tool cannot be cleared. |
+| **rv-imgauth** | Includes supported rv-imgauth runs that pass the source checks. | Optional (default: On) | Untick to exclude this tool. | The last selected tool cannot be cleared. |
+| **rv-rsmf** | Includes supported rv-rsmf runs that pass the source checks. | Optional (default: On) | Untick to exclude this tool. | The last selected tool cannot be cleared. |
+| **rv-mailauth** | Includes supported rv-mailauth runs that pass the source checks. | Optional (default: On) | Untick to exclude this tool. | The last selected tool cannot be cleared. |
+| **rv-certcheck** | Includes supported rv-certcheck runs that pass the source checks. | Optional (default: On) | Untick to exclude this tool. | The last selected tool cannot be cleared. |
+| **rv-avauth** | Includes supported rv-avauth runs that pass the source checks. | Optional (default: On) | Untick to exclude this tool. | The last selected tool cannot be cleared. |
+| **From (UTC)** | Inclusive UTC start. A date alone starts at 00:00:00. | Optional (default: Empty) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Invalid time or start after end. |
+| **To (UTC)** | Inclusive UTC end. A date alone ends at 23:59:59. | Optional (default: Empty) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Invalid time or end before start. |
+| **Clock skew tolerated (s)** | Tolerance for clock differences between sources. An unknown zone can widen it. | Optional (default: 300) | Whole seconds, 0 to 604800. | Not an integer in range. |
+| **Maximum events** | Limits events kept after time filtering. Check the report for incomplete coverage. | Optional (default: 5000000) | Positive integer. Spaces, commas and underscores are ignored. | Zero or invalid unsigned 64-bit integer. |
+| **Write timeline.jsonl (Timesketch import)** | Writes the event list for Timesketch and the viewer. | Optional (default: On) | Keep checked to list events. | - |
+| **Report language** | Selects report languages. Custody forms use English and either French (France) or Spanish (Colombia). | Optional (default: English) | Choose one language or all three. | - |
+| **Examiner** | Names the examiner in reports and logs. | Optional (default: Windows user) | Enter a name or leave blank for the Windows user. | - |
+| **Trusted timestamp** | Requests an RFC 3161 timestamp of the audit head at that point. Failure leaves it pending. | Optional (default: On) | Unticking this box only stops the timestamp request. To skip the update check too, set RV_NO_UPDATE_CHECK=1 before starting the app. | - |
+| **Trusted timestamp** | Sets the timestamp authority when enabled. | Optional (default: http://timestamp.digicert.com) | RFC 3161 URL (http://, https://) | Invalid address or no usable response leaves the request pending. |
+| **Signing certificate (.p12/.pfx)** | Enables PDF signing. | Optional (default: Empty) | Path to a PKCS#12 file with an RSA private key. | Missing file or certificate cannot be loaded. |
+| **Browse…** | Opens the Windows certificate picker. | Button | .p12 / .pfx | - |
+| **Certificate password** | Unlocks the selected certificate in memory. | Optional (default: Empty) | Enter its password if needed. | Wrong password for the selected file. |
+| **Build the timeline** | Checks source runs and builds from accepted data. | Button | Check settings and start once. | No valid case, build running or unusable signing file. |
+| **Cancel** | Requests a stop before the next source run and partial reports if detected. A late request may have no effect. | Button | Click during the build. | - |
+| **Open report** | Opens reports/statistics.LANG.html for the first report language. | Button | Use after the build. | - |
+| **Open log folder** | Opens this build's logs folder. | Button | Use after the build. | - |
+| **Open the timeline view** | Displays the loaded results in the viewer. | Button | Use below the signals. | - |
+
+What it writes and shows:
+
+- The case records the build in case-log.jsonl. Under runs/rv-timeline/RUN-ID/, logs/audit.jsonl records SHA-256 hashes for logs/environment.json, logs/hashes.csv, the reports below and reports/timeline.jsonl when written.
+- reports/statistics and reports/items/NNNNN-name/{technical,summary,custody} use .json, .LANG.html and .LANG.pdf. A successful timestamp adds logs/timestamp-SEQ.tsr and .json. The token's SHA-256 is recorded.
+- logs/audit.log is a human-readable copy that is not verified. A passing chain check found no edited, deleted or reordered entry. Detecting truncation or a full rewrite needs an outside anchor.
+
+### Review events
+
+Trace events back to their sources. A signal suggests what to examine, not a verdict.
+
+1. Choose which time appears first. Filter the list, then apply any UTC bounds.
+2. Select a signal to highlight related events. Select a row to inspect the file, SHA-256 and pointer.
+
+| Field (as shown) | What it means | Required? | What to enter | Invalid when |
+| --- | --- | --- | --- | --- |
+| **Interface language** | Changes the interface and help language independently of reports. | Optional (default: English) | English, Español, Français | - |
+| **Back** | Returns to the build form and clears the event and signal selections. | Button | Click to return. | - |
+| **Times first in** | Shows the build's display zone first when the source zone is known. | Optional (default: UTC) | Select the build's zone. | - |
+| **UTC** | Shows UTC first for known zones. Unknown zones retain the source time. | Optional (default: UTC) | UTC | - |
+| **Tool** | Restricts events by source tool. | Optional (default: All) | Choose a tool or all. | - |
+| **Evidence item** | Restricts events to one evidence item. | Optional (default: All) | Choose an item or all. | - |
+| **Kind** | Restricts events by type. | Optional (default: All) | Choose a kind or all. | - |
+| **Severity** | Keeps events linked to signals at or above the selected severity. | Optional (default: All) | Choose a minimum or all. | - |
+| **From (UTC)** | Inclusive UTC start. A date alone starts at 00:00:00. | Optional (default: Empty) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Invalid time or start after end. |
+| **To (UTC)** | Inclusive UTC end. A date alone ends at 23:59:59. | Optional (default: Empty) | YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339 | Invalid time or end before start. |
+| **Apply** | Applies the typed UTC bounds to the current filters. | Button | Click or press Enter in a time field. | An invalid interval keeps the previous window. |
+| **Clear filters** | Removes all filters including both time bounds. | Button | Click to restore the full list. | - |
+| **Signals** | Highlights related events that match the filters. Some signals have no rows. | Button | Select a signal. Select it again to clear. | - |
+| **Event** | Shows event details and the source citation. | Button | Select an event row. | - |
+| **x** | Closes the event details panel. | Button | Click x. | - |
+
+What it writes and shows:
+
+- The viewer checks the audit chain, run_finished and the recorded hashes of statistics.json and, if recorded, timeline.jsonl on load. Without the latter there are no event rows. A changed line is refused when reread.
+- Opening results, changing filters or time order and selecting signals or events are logged in the build's logs/review.jsonl. If writing fails, entries are queued for the next build. Reports stay unchanged.
+
+The evidence is never modified: Rakvor tools only read it. Every result is a signal, not a verdict: it says what was observed, not what it proves.
+<!-- help:end -->

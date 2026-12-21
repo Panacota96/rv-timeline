@@ -285,6 +285,15 @@
     "intake_date": "Registered at intake (UTC)"
   },
   "ui": {
+    "hashinv": "rv-hashinv",
+    "pdfauth": "rv-pdfauth",
+    "imgauth": "rv-imgauth",
+    "rsmf": "rv-rsmf",
+    "mailauth": "rv-mailauth",
+    "certcheck": "rv-certcheck",
+    "avauth": "rv-avauth",
+    "utc": "UTC",
+    "close_event": "x",
     "window_title": "Rakvor",
     "audit_note": "Every action is recorded in a chained audit log: verifying it detects an edited, deleted or reordered entry.",
     "evidence": "1. Evidence",
@@ -443,5 +452,380 @@
     "media.tag.tagged": "Tags written (ID3 TDTG)",
     "media.tag.released": "Original release (ID3 TDOR)",
     "media.tag.date": "Date tag in the media file"
+  },
+  "help": {
+    "panel": {
+      "open": "How to use",
+      "open_tip": "Help for this screen: what it is for, the steps, every field (required or optional) and what it writes.",
+      "title": "How to use",
+      "close": "Close",
+      "screens": "Screen:",
+      "purpose": "What this screen is for",
+      "steps": "Steps",
+      "fields": "Fields and buttons",
+      "required_note": "Fields marked * are required. Hover over a field in the window to see what it means.",
+      "col_field": "Field (as shown)",
+      "col_meaning": "What it means",
+      "col_required": "Required?",
+      "col_input": "What to enter",
+      "col_validation": "Invalid when",
+      "yes": "Required",
+      "no": "Optional",
+      "button": "Button",
+      "default": "default: %{value}",
+      "outputs": "What it writes and shows",
+      "read_only": "The evidence is never modified: Rakvor tools only read it. Every result is a signal, not a verdict: it says what was observed, not what it proves.",
+      "guide": "Full guide (English)",
+      "guide_file": "quick-guide.md",
+      "guide_open": "Open the guide",
+      "guide_missing": "Not found next to this program (portable copy or developer build): see docs/quick-guide.md in the release zip or the repository.",
+      "escape": "Escape also closes this panel."
+    },
+    "main": {
+      "title": "Build a timeline",
+      "purpose": "Compare times from recorded tool runs without opening the evidence.",
+      "steps": [
+        "Choose the case folder. Check the case ID and registered item count.",
+        "Choose tools and a UTC window. Leave the time and numeric fields to apply them. Invalid times and numbers keep the previous settings.",
+        "Check report and trust settings, build, then review excluded runs and limits before interpreting signals.",
+        "Only supported runs that pass the audit chain, completion and input file digest checks contribute events."
+      ],
+      "outputs": [
+        "The case records the build in case-log.jsonl. Under runs/rv-timeline/RUN-ID/, logs/audit.jsonl records SHA-256 hashes for logs/environment.json, logs/hashes.csv, the reports below and reports/timeline.jsonl when written.",
+        "reports/statistics and reports/items/NNNNN-name/{technical,summary,custody} use .json, .LANG.html and .LANG.pdf. A successful timestamp adds logs/timestamp-SEQ.tsr and .json. The token's SHA-256 is recorded.",
+        "logs/audit.log is a human-readable copy that is not verified. A passing chain check found no edited, deleted or reordered entry. Detecting truncation or a full rewrite needs an outside anchor."
+      ],
+      "field": {
+        "ui_lang": {
+          "meaning": "Changes the interface and help language independently of reports.",
+          "input": "English, Español, Français",
+          "required": "no",
+          "default": "English",
+          "validation": ""
+        },
+        "case_dir": {
+          "meaning": "Provides the recorded runs and receives this build.",
+          "input": "Type the path or drop the folder containing case.json.",
+          "required": "yes",
+          "default": "",
+          "validation": "Empty or the case cannot be opened and verified."
+        },
+        "browse": {
+          "meaning": "Opens the Windows case folder picker.",
+          "input": "Choose the folder containing case.json.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_latest": {
+          "meaning": "Loads results from the last run folder in name order containing logs/audit.jsonl.",
+          "input": "Use when a prior build is listed.",
+          "required": "button",
+          "default": "",
+          "validation": "Unfinished build, invalid chain or failed file checks."
+        },
+        "display_zone": {
+          "meaning": "Sets the local time shown alongside UTC without changing event order.",
+          "input": "UTC, America/Bogota, Europe/Paris",
+          "required": "no",
+          "default": "UTC",
+          "validation": ""
+        },
+        "offset": {
+          "meaning": "Overrides the display zone when accepted.",
+          "input": "Enter a fixed offset such as -05:00. Clearing alone keeps the zone.",
+          "required": "no",
+          "default": "Empty",
+          "validation": "Unknown zone or offset outside -14:00 to +14:00."
+        },
+        "hashinv": {
+          "meaning": "Includes supported rv-hashinv runs that pass the source checks.",
+          "input": "Untick to exclude this tool.",
+          "required": "no",
+          "default": "On",
+          "validation": "The last selected tool cannot be cleared."
+        },
+        "pdfauth": {
+          "meaning": "Includes supported rv-pdfauth runs that pass the source checks.",
+          "input": "Untick to exclude this tool.",
+          "required": "no",
+          "default": "On",
+          "validation": "The last selected tool cannot be cleared."
+        },
+        "imgauth": {
+          "meaning": "Includes supported rv-imgauth runs that pass the source checks.",
+          "input": "Untick to exclude this tool.",
+          "required": "no",
+          "default": "On",
+          "validation": "The last selected tool cannot be cleared."
+        },
+        "rsmf": {
+          "meaning": "Includes supported rv-rsmf runs that pass the source checks.",
+          "input": "Untick to exclude this tool.",
+          "required": "no",
+          "default": "On",
+          "validation": "The last selected tool cannot be cleared."
+        },
+        "mailauth": {
+          "meaning": "Includes supported rv-mailauth runs that pass the source checks.",
+          "input": "Untick to exclude this tool.",
+          "required": "no",
+          "default": "On",
+          "validation": "The last selected tool cannot be cleared."
+        },
+        "certcheck": {
+          "meaning": "Includes supported rv-certcheck runs that pass the source checks.",
+          "input": "Untick to exclude this tool.",
+          "required": "no",
+          "default": "On",
+          "validation": "The last selected tool cannot be cleared."
+        },
+        "avauth": {
+          "meaning": "Includes supported rv-avauth runs that pass the source checks.",
+          "input": "Untick to exclude this tool.",
+          "required": "no",
+          "default": "On",
+          "validation": "The last selected tool cannot be cleared."
+        },
+        "window_from": {
+          "meaning": "Inclusive UTC start. A date alone starts at 00:00:00.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Empty",
+          "validation": "Invalid time or start after end."
+        },
+        "window_to": {
+          "meaning": "Inclusive UTC end. A date alone ends at 23:59:59.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Empty",
+          "validation": "Invalid time or end before start."
+        },
+        "clock_skew": {
+          "meaning": "Tolerance for clock differences between sources. An unknown zone can widen it.",
+          "input": "Whole seconds, 0 to 604800.",
+          "required": "no",
+          "default": "300",
+          "validation": "Not an integer in range."
+        },
+        "max_events": {
+          "meaning": "Limits events kept after time filtering. Check the report for incomplete coverage.",
+          "input": "Positive integer. Spaces, commas and underscores are ignored.",
+          "required": "no",
+          "default": "5000000",
+          "validation": "Zero or invalid unsigned 64-bit integer."
+        },
+        "timesketch": {
+          "meaning": "Writes the event list for Timesketch and the viewer.",
+          "input": "Keep checked to list events.",
+          "required": "no",
+          "default": "On",
+          "validation": ""
+        },
+        "report_lang": {
+          "meaning": "Selects report languages. Custody forms use English and either French (France) or Spanish (Colombia).",
+          "input": "Choose one language or all three.",
+          "required": "no",
+          "default": "English",
+          "validation": ""
+        },
+        "examiner": {
+          "meaning": "Names the examiner in reports and logs.",
+          "input": "Enter a name or leave blank for the Windows user.",
+          "required": "no",
+          "default": "Windows user",
+          "validation": ""
+        },
+        "tsa": {
+          "meaning": "Requests an RFC 3161 timestamp of the audit head at that point. Failure leaves it pending.",
+          "input": "Unticking this box only stops the timestamp request. To skip the update check too, set RV_NO_UPDATE_CHECK=1 before starting the app.",
+          "required": "no",
+          "default": "On",
+          "validation": ""
+        },
+        "tsa_url": {
+          "meaning": "Sets the timestamp authority when enabled.",
+          "input": "RFC 3161 URL (http://, https://)",
+          "required": "no",
+          "default": "http://timestamp.digicert.com",
+          "validation": "Invalid address or no usable response leaves the request pending."
+        },
+        "sign_cert": {
+          "meaning": "Enables PDF signing.",
+          "input": "Path to a PKCS#12 file with an RSA private key.",
+          "required": "no",
+          "default": "Empty",
+          "validation": "Missing file or certificate cannot be loaded."
+        },
+        "browse_cert": {
+          "meaning": "Opens the Windows certificate picker.",
+          "input": ".p12 / .pfx",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "sign_pass": {
+          "meaning": "Unlocks the selected certificate in memory.",
+          "input": "Enter its password if needed.",
+          "required": "no",
+          "default": "Empty",
+          "validation": "Wrong password for the selected file."
+        },
+        "start": {
+          "meaning": "Checks source runs and builds from accepted data.",
+          "input": "Check settings and start once.",
+          "required": "button",
+          "default": "",
+          "validation": "No valid case, build running or unusable signing file."
+        },
+        "cancel": {
+          "meaning": "Requests a stop before the next source run and partial reports if detected. A late request may have no effect.",
+          "input": "Click during the build.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_report": {
+          "meaning": "Opens reports/statistics.LANG.html for the first report language.",
+          "input": "Use after the build.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_logs": {
+          "meaning": "Opens this build's logs folder.",
+          "input": "Use after the build.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_timeline": {
+          "meaning": "Displays the loaded results in the viewer.",
+          "input": "Use below the signals.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        }
+      }
+    },
+    "viewer": {
+      "title": "Review events",
+      "purpose": "Trace events back to their sources. A signal suggests what to examine, not a verdict.",
+      "steps": [
+        "Choose which time appears first. Filter the list, then apply any UTC bounds.",
+        "Select a signal to highlight related events. Select a row to inspect the file, SHA-256 and pointer."
+      ],
+      "outputs": [
+        "The viewer checks the audit chain, run_finished and the recorded hashes of statistics.json and, if recorded, timeline.jsonl on load. Without the latter there are no event rows. A changed line is refused when reread.",
+        "Opening results, changing filters or time order and selecting signals or events are logged in the build's logs/review.jsonl. If writing fails, entries are queued for the next build. Reports stay unchanged."
+      ],
+      "field": {
+        "ui_lang": {
+          "meaning": "Changes the interface and help language independently of reports.",
+          "input": "English, Español, Français",
+          "required": "no",
+          "default": "English",
+          "validation": ""
+        },
+        "back": {
+          "meaning": "Returns to the build form and clears the event and signal selections.",
+          "input": "Click to return.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "zone_toggle": {
+          "meaning": "Shows the build's display zone first when the source zone is known.",
+          "input": "Select the build's zone.",
+          "required": "no",
+          "default": "UTC",
+          "validation": ""
+        },
+        "utc": {
+          "meaning": "Shows UTC first for known zones. Unknown zones retain the source time.",
+          "input": "UTC",
+          "required": "no",
+          "default": "UTC",
+          "validation": ""
+        },
+        "filter_tool": {
+          "meaning": "Restricts events by source tool.",
+          "input": "Choose a tool or all.",
+          "required": "no",
+          "default": "All",
+          "validation": ""
+        },
+        "filter_item": {
+          "meaning": "Restricts events to one evidence item.",
+          "input": "Choose an item or all.",
+          "required": "no",
+          "default": "All",
+          "validation": ""
+        },
+        "filter_kind": {
+          "meaning": "Restricts events by type.",
+          "input": "Choose a kind or all.",
+          "required": "no",
+          "default": "All",
+          "validation": ""
+        },
+        "filter_severity": {
+          "meaning": "Keeps events linked to signals at or above the selected severity.",
+          "input": "Choose a minimum or all.",
+          "required": "no",
+          "default": "All",
+          "validation": ""
+        },
+        "window_from": {
+          "meaning": "Inclusive UTC start. A date alone starts at 00:00:00.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Empty",
+          "validation": "Invalid time or start after end."
+        },
+        "window_to": {
+          "meaning": "Inclusive UTC end. A date alone ends at 23:59:59.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Empty",
+          "validation": "Invalid time or end before start."
+        },
+        "apply": {
+          "meaning": "Applies the typed UTC bounds to the current filters.",
+          "input": "Click or press Enter in a time field.",
+          "required": "button",
+          "default": "",
+          "validation": "An invalid interval keeps the previous window."
+        },
+        "clear_filters": {
+          "meaning": "Removes all filters including both time bounds.",
+          "input": "Click to restore the full list.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "signals": {
+          "meaning": "Highlights related events that match the filters. Some signals have no rows.",
+          "input": "Select a signal. Select it again to clear.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "event_details": {
+          "meaning": "Shows event details and the source citation.",
+          "input": "Select an event row.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "close_event": {
+          "meaning": "Closes the event details panel.",
+          "input": "Click x.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        }
+      }
+    }
   }
 }

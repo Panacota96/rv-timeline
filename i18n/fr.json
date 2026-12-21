@@ -285,6 +285,15 @@
     "intake_date": "Enregistré à la réception (UTC)"
   },
   "ui": {
+    "hashinv": "rv-hashinv",
+    "pdfauth": "rv-pdfauth",
+    "imgauth": "rv-imgauth",
+    "rsmf": "rv-rsmf",
+    "mailauth": "rv-mailauth",
+    "certcheck": "rv-certcheck",
+    "avauth": "rv-avauth",
+    "utc": "UTC",
+    "close_event": "x",
     "window_title": "Rakvor",
     "audit_note": "Chaque action est inscrite dans un journal d'audit chaîné : la vérification détecte une entrée modifiée, supprimée ou déplacée.",
     "evidence": "1. Éléments de preuve",
@@ -443,5 +452,380 @@
     "media.tag.tagged": "Balises écrites (ID3 TDTG)",
     "media.tag.released": "Publication d'origine (ID3 TDOR)",
     "media.tag.date": "Balise de date du fichier média"
+  },
+  "help": {
+    "panel": {
+      "open": "Mode d'emploi",
+      "open_tip": "Aide de cet écran : à quoi il sert, les étapes, chaque champ (obligatoire ou facultatif) et ce qu'il écrit.",
+      "title": "Mode d'emploi",
+      "close": "Fermer",
+      "screens": "Écran :",
+      "purpose": "À quoi sert cet écran",
+      "steps": "Étapes",
+      "fields": "Champs et boutons",
+      "required_note": "Les champs marqués * sont obligatoires. Survolez un champ de la fenêtre pour voir ce qu'il signifie.",
+      "col_field": "Champ (tel qu'affiché)",
+      "col_meaning": "Ce qu'il signifie",
+      "col_required": "Obligatoire ?",
+      "col_input": "Quoi saisir",
+      "col_validation": "Invalide si",
+      "yes": "Obligatoire",
+      "no": "Facultatif",
+      "button": "Bouton",
+      "default": "par défaut : %{value}",
+      "outputs": "Ce qu'il écrit et affiche",
+      "read_only": "Les éléments de preuve ne sont jamais modifiés : les outils Rakvor les lisent seulement. Chaque résultat est un signal, pas un verdict : il dit ce qui a été observé, pas ce que cela prouve.",
+      "guide": "Guide complet (français)",
+      "guide_file": "quick-guide.fr.md",
+      "guide_open": "Ouvrir le guide",
+      "guide_missing": "Introuvable à côté de ce programme (copie portable ou version de développement) : voir docs/quick-guide.fr.md dans le zip de la version ou le dépôt.",
+      "escape": "La touche Échap ferme aussi ce panneau."
+    },
+    "main": {
+      "title": "Créer une chronologie",
+      "purpose": "Comparez les heures des exécutions enregistrées sans ouvrir les éléments de preuve.",
+      "steps": [
+        "Choisissez le dossier de l'affaire. Vérifiez l'identifiant de l'affaire et le nombre d'éléments enregistrés.",
+        "Choisissez les outils et un intervalle UTC. Quittez les champs horaires et numériques pour appliquer la saisie. Les heures et nombres invalides conservent les réglages précédents.",
+        "Vérifiez les réglages des rapports et de confiance, créez la chronologie puis examinez les exclusions et les limites avant d'interpréter les signaux.",
+        "Seules les exécutions compatibles qui passent les contrôles de chaîne d'audit, de fin d'exécution et d'empreintes des fichiers d'entrée fournissent des événements."
+      ],
+      "outputs": [
+        "L'affaire consigne la création dans case-log.jsonl. Dans runs/rv-timeline/RUN-ID/, logs/audit.jsonl consigne les empreintes SHA-256 de logs/environment.json, logs/hashes.csv, des rapports suivants et de reports/timeline.jsonl si ce fichier est produit.",
+        "reports/statistics et reports/items/NNNNN-name/{technical,summary,custody} utilisent .json, .LANG.html et .LANG.pdf. Un horodatage réussi ajoute logs/timestamp-SEQ.tsr et .json. Le SHA-256 du jeton est consigné.",
+        "logs/audit.log est une copie lisible qui n'est pas vérifiée. Si la chaîne passe la vérification, aucune entrée modifiée, supprimée ou déplacée n'a été détectée. Détecter une troncature ou une réécriture complète exige un point d'ancrage externe."
+      ],
+      "field": {
+        "ui_lang": {
+          "meaning": "Change la langue de l'interface et de l'aide indépendamment des rapports.",
+          "input": "English, Español, Français",
+          "required": "no",
+          "default": "English",
+          "validation": ""
+        },
+        "case_dir": {
+          "meaning": "Contient les exécutions enregistrées et accueille la nouvelle.",
+          "input": "Saisissez le chemin ou déposez le dossier contenant case.json.",
+          "required": "yes",
+          "default": "",
+          "validation": "Vide ou impossible d'ouvrir et de vérifier l'affaire."
+        },
+        "browse": {
+          "meaning": "Ouvre le sélecteur Windows de dossier d'affaire.",
+          "input": "Choisissez le dossier contenant case.json.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_latest": {
+          "meaning": "Charge les résultats du dernier dossier d'exécution par ordre de nom contenant logs/audit.jsonl.",
+          "input": "Utilisez ce bouton si une exécution antérieure apparaît.",
+          "required": "button",
+          "default": "",
+          "validation": "Exécution inachevée, chaîne invalide ou échec de vérification des fichiers."
+        },
+        "display_zone": {
+          "meaning": "Définit l'heure locale affichée avec UTC sans changer l'ordre des événements.",
+          "input": "UTC, America/Bogota, Europe/Paris",
+          "required": "no",
+          "default": "UTC",
+          "validation": ""
+        },
+        "offset": {
+          "meaning": "Remplace le fuseau d'affichage si la saisie est acceptée.",
+          "input": "Saisissez un décalage fixe comme -05:00. Effacer le texte conserve le fuseau.",
+          "required": "no",
+          "default": "Vide",
+          "validation": "Fuseau inconnu ou décalage hors de la plage de -14:00 à +14:00."
+        },
+        "hashinv": {
+          "meaning": "Inclut les exécutions compatibles de rv-hashinv qui passent les contrôles de source.",
+          "input": "Décochez pour exclure cet outil.",
+          "required": "no",
+          "default": "Activé",
+          "validation": "Impossible de décocher le dernier outil sélectionné."
+        },
+        "pdfauth": {
+          "meaning": "Inclut les exécutions compatibles de rv-pdfauth qui passent les contrôles de source.",
+          "input": "Décochez pour exclure cet outil.",
+          "required": "no",
+          "default": "Activé",
+          "validation": "Impossible de décocher le dernier outil sélectionné."
+        },
+        "imgauth": {
+          "meaning": "Inclut les exécutions compatibles de rv-imgauth qui passent les contrôles de source.",
+          "input": "Décochez pour exclure cet outil.",
+          "required": "no",
+          "default": "Activé",
+          "validation": "Impossible de décocher le dernier outil sélectionné."
+        },
+        "rsmf": {
+          "meaning": "Inclut les exécutions compatibles de rv-rsmf qui passent les contrôles de source.",
+          "input": "Décochez pour exclure cet outil.",
+          "required": "no",
+          "default": "Activé",
+          "validation": "Impossible de décocher le dernier outil sélectionné."
+        },
+        "mailauth": {
+          "meaning": "Inclut les exécutions compatibles de rv-mailauth qui passent les contrôles de source.",
+          "input": "Décochez pour exclure cet outil.",
+          "required": "no",
+          "default": "Activé",
+          "validation": "Impossible de décocher le dernier outil sélectionné."
+        },
+        "certcheck": {
+          "meaning": "Inclut les exécutions compatibles de rv-certcheck qui passent les contrôles de source.",
+          "input": "Décochez pour exclure cet outil.",
+          "required": "no",
+          "default": "Activé",
+          "validation": "Impossible de décocher le dernier outil sélectionné."
+        },
+        "avauth": {
+          "meaning": "Inclut les exécutions compatibles de rv-avauth qui passent les contrôles de source.",
+          "input": "Décochez pour exclure cet outil.",
+          "required": "no",
+          "default": "Activé",
+          "validation": "Impossible de décocher le dernier outil sélectionné."
+        },
+        "window_from": {
+          "meaning": "Début UTC inclus. Une date seule commence à 00:00:00.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Vide",
+          "validation": "Heure invalide ou début après la fin."
+        },
+        "window_to": {
+          "meaning": "Fin UTC incluse. Une date seule se termine à 23:59:59.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Vide",
+          "validation": "Heure invalide ou fin avant le début."
+        },
+        "clock_skew": {
+          "meaning": "Tolérance des écarts d'horloge entre sources. Un fuseau inconnu peut l'élargir.",
+          "input": "Secondes entières de 0 à 604800.",
+          "required": "no",
+          "default": "300",
+          "validation": "Entier hors limites ou saisie non entière."
+        },
+        "max_events": {
+          "meaning": "Limite les événements gardés après le filtre horaire. Vérifiez dans le rapport si la couverture est partielle.",
+          "input": "Entier positif. Espaces, virgules et traits de soulignement ignorés.",
+          "required": "no",
+          "default": "5000000",
+          "validation": "Zéro ou entier non signé de 64 bits invalide."
+        },
+        "timesketch": {
+          "meaning": "Écrit la liste des événements pour Timesketch et la visionneuse.",
+          "input": "Laissez coché pour afficher les événements.",
+          "required": "no",
+          "default": "Activé",
+          "validation": ""
+        },
+        "report_lang": {
+          "meaning": "Choisit les langues des rapports. Les formulaires de garde utilisent l'anglais et le français (France) ou l'espagnol (Colombie).",
+          "input": "Choisissez une langue ou les trois.",
+          "required": "no",
+          "default": "English",
+          "validation": ""
+        },
+        "examiner": {
+          "meaning": "Identifie l'examinateur dans les rapports et journaux.",
+          "input": "Saisissez un nom ou laissez vide pour utiliser le nom Windows.",
+          "required": "no",
+          "default": "Utilisateur Windows",
+          "validation": ""
+        },
+        "tsa": {
+          "meaning": "Demande un horodatage RFC 3161 de la tête de chaîne à cet instant. En cas d'échec, il reste en attente.",
+          "input": "Décocher cette case bloque uniquement la demande d'horodatage. Pour éviter aussi la recherche de mises à jour, définissez RV_NO_UPDATE_CHECK=1 avant de lancer l'application.",
+          "required": "no",
+          "default": "Activé",
+          "validation": ""
+        },
+        "tsa_url": {
+          "meaning": "Définit l'autorité d'horodatage si la demande est activée.",
+          "input": "URL RFC 3161 (http://, https://)",
+          "required": "no",
+          "default": "http://timestamp.digicert.com",
+          "validation": "Adresse invalide ou réponse inutilisable, la demande reste en attente."
+        },
+        "sign_cert": {
+          "meaning": "Active la signature des PDF.",
+          "input": "Chemin du fichier PKCS#12 avec clé privée RSA.",
+          "required": "no",
+          "default": "Vide",
+          "validation": "Fichier absent ou chargement du certificat impossible."
+        },
+        "browse_cert": {
+          "meaning": "Ouvre le sélecteur de certificat Windows.",
+          "input": ".p12 / .pfx",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "sign_pass": {
+          "meaning": "Déverrouille le certificat choisi en mémoire.",
+          "input": "Saisissez son mot de passe si nécessaire.",
+          "required": "no",
+          "default": "Vide",
+          "validation": "Mot de passe incorrect pour le fichier choisi."
+        },
+        "start": {
+          "meaning": "Vérifie les exécutions sources et utilise les données acceptées.",
+          "input": "Vérifiez les réglages et lancez une fois.",
+          "required": "button",
+          "default": "",
+          "validation": "Affaire invalide, exécution en cours ou fichier de signature inutilisable."
+        },
+        "cancel": {
+          "meaning": "Demande un arrêt avant la prochaine exécution source et des rapports partiels si la demande est détectée. Une demande tardive peut rester sans effet.",
+          "input": "Cliquez pendant la création.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_report": {
+          "meaning": "Ouvre reports/statistics.LANG.html dans la première langue de rapport.",
+          "input": "Utilisez après la création.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_logs": {
+          "meaning": "Ouvre le dossier logs de cette exécution.",
+          "input": "Utilisez après la création.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "open_timeline": {
+          "meaning": "Affiche les résultats chargés dans la visionneuse.",
+          "input": "Utilisez sous les signaux.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        }
+      }
+    },
+    "viewer": {
+      "title": "Examiner les événements",
+      "purpose": "Retrouvez les sources des événements. Un signal guide l'examen sans constituer un verdict.",
+      "steps": [
+        "Choisissez l'heure affichée en premier. Filtrez la liste puis appliquez les bornes UTC.",
+        "Sélectionnez un signal pour surligner les événements associés. Sélectionnez une ligne pour voir le fichier, le SHA-256 et le pointeur."
+      ],
+      "outputs": [
+        "Au chargement, la visionneuse vérifie la chaîne d'audit, run_finished et les empreintes enregistrées de statistics.json et, si consigné, timeline.jsonl. Sans ce dernier fichier, aucune ligne d'événement. Une ligne modifiée est refusée à la relecture.",
+        "L'ouverture des résultats, les changements de filtres ou d'ordre des heures et la sélection de signaux ou d'événements sont consignés dans logs/review.jsonl de l'exécution. En cas d'échec, les entrées sont mises en attente pour la prochaine exécution. Les rapports restent inchangés."
+      ],
+      "field": {
+        "ui_lang": {
+          "meaning": "Change la langue de l'interface et de l'aide indépendamment des rapports.",
+          "input": "English, Español, Français",
+          "required": "no",
+          "default": "English",
+          "validation": ""
+        },
+        "back": {
+          "meaning": "Revient au formulaire et efface les sélections d'événement et de signal.",
+          "input": "Cliquez pour revenir.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "zone_toggle": {
+          "meaning": "Affiche d'abord le fuseau de la chronologie si le fuseau source est connu.",
+          "input": "Sélectionnez le fuseau de la chronologie.",
+          "required": "no",
+          "default": "UTC",
+          "validation": ""
+        },
+        "utc": {
+          "meaning": "Affiche UTC en premier pour les fuseaux connus. Les fuseaux inconnus conservent l'heure source.",
+          "input": "UTC",
+          "required": "no",
+          "default": "UTC",
+          "validation": ""
+        },
+        "filter_tool": {
+          "meaning": "Filtre les événements par outil source.",
+          "input": "Choisissez un outil ou tous.",
+          "required": "no",
+          "default": "Tous",
+          "validation": ""
+        },
+        "filter_item": {
+          "meaning": "Limite les événements à un élément de preuve.",
+          "input": "Choisissez un élément ou tous.",
+          "required": "no",
+          "default": "Tous",
+          "validation": ""
+        },
+        "filter_kind": {
+          "meaning": "Filtre les événements par type.",
+          "input": "Choisissez un type ou tous.",
+          "required": "no",
+          "default": "Tous",
+          "validation": ""
+        },
+        "filter_severity": {
+          "meaning": "Garde les événements liés à des signaux de gravité au moins égale au seuil choisi.",
+          "input": "Choisissez un minimum ou tous.",
+          "required": "no",
+          "default": "Tous",
+          "validation": ""
+        },
+        "window_from": {
+          "meaning": "Début UTC inclus. Une date seule commence à 00:00:00.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Vide",
+          "validation": "Heure invalide ou début après la fin."
+        },
+        "window_to": {
+          "meaning": "Fin UTC incluse. Une date seule se termine à 23:59:59.",
+          "input": "YYYY-MM-DD [HH:MM[:SS]] UTC / RFC 3339",
+          "required": "no",
+          "default": "Vide",
+          "validation": "Heure invalide ou fin avant le début."
+        },
+        "apply": {
+          "meaning": "Applique les bornes UTC saisies aux filtres actuels.",
+          "input": "Cliquez ou appuyez sur Entrée dans un champ horaire.",
+          "required": "button",
+          "default": "",
+          "validation": "Un intervalle invalide conserve le précédent."
+        },
+        "clear_filters": {
+          "meaning": "Supprime tous les filtres y compris les deux bornes horaires.",
+          "input": "Cliquez pour rétablir la liste complète.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "signals": {
+          "meaning": "Surligne les événements associés qui passent les filtres. Certains signaux sont sans lignes.",
+          "input": "Sélectionnez un signal. Répétez pour le désélectionner.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "event_details": {
+          "meaning": "Affiche les détails de l'événement et la référence source.",
+          "input": "Sélectionnez une ligne d'événement.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        },
+        "close_event": {
+          "meaning": "Ferme le panneau de détails de l'événement.",
+          "input": "Cliquez sur x.",
+          "required": "button",
+          "default": "",
+          "validation": ""
+        }
+      }
+    }
   }
 }
