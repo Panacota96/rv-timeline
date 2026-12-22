@@ -206,6 +206,15 @@ impl GuiState {
             "ui_case_dir_changed",
             json!({"path": if path.is_empty() { Value::Null } else { json!(path) }, "role": CaseRole::Analysis.name()}),
         );
+        // The previous case's run must never be shown under the new case.
+        self.phase = Phase::Idle;
+        self.progress = Progress::default();
+        self.current_item.clear();
+        self.warnings.clear();
+        self.outcome = None;
+        self.close_view();
+        self.view = None;
+        self.view_error = None;
         self.refresh_case();
     }
 

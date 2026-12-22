@@ -7,7 +7,7 @@ use eframe::egui;
 use rv_timeline_core::engine::{self, DisplayZone};
 use rv_timeline_core::model::{RunStatus, Severity, TimeEvent, ZoneInfo};
 use rv_timeline_core::{Event, RunSummary, TOOL_VERSION, i18n};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
@@ -400,16 +400,17 @@ impl HashInvApp {
                     self.state.set_case_dir(&entry);
                 }
             });
-            let dropped: Option<PathBuf> = ui.ctx().input(|i| {
+            let any_drop = ui.ctx().input(|i| !i.raw.dropped_files.is_empty());
+            if any_drop && self.state.is_running() {
+                // Refused whatever it is: nothing dropped during a run is looked at.
+                self.notice = Some(self.state.tr("drop_ignored_running"));
+            } else if let Some(p) = ui.ctx().input(|i| {
                 i.raw
                     .dropped_files
                     .iter()
                     .map(|f| f.path().to_path_buf())
                     .find(|p| p.is_dir())
-            });
-            if dropped.is_some() && self.state.is_running() {
-                self.notice = Some(self.state.tr("drop_ignored_running"));
-            } else if let Some(p) = dropped {
+            }) {
                 self.case_entry = p.display().to_string();
                 self.state.set_case_dir(&self.case_entry.clone());
             }
@@ -1548,6 +1549,32 @@ mod tests {
     use rv_timeline_core::audit::AuditLog;
     use rv_timeline_core::model::{ItemRef, Precision, SourceRef};
     use serde_json::json;
+    use std::path::PathBuf;
+
+    #[test]
+    fn another_case_never_shows_the_previous_run() {
+        let other = tempfile::tempdir().unwrap();
+        let mut app = HashInvApp::new();
+        app.state.case_dir = "case-a".into();
+        app.state.apply(&Event::RunFinished {
+            items: 1,
+            bytes: 1,
+            errors: 0,
+            elapsed_ms: 1,
+            high: 0,
+            medium: 0,
+            low: 0,
+            info: 0,
+            report_dir: "a/reports/R".into(),
+            log_dir: "a/logs/R".into(),
+            cancelled: false,
+        });
+        app.state.warnings.push("from case A".into());
+        assert!(app.state.outcome.is_some());
+        app.state.set_case_dir(&other.path().display().to_string());
+        assert!(app.state.outcome.is_none() && app.state.warnings.is_empty());
+        assert!(matches!(app.state.phase, crate::state::Phase::Idle));
+    }
 
     #[test]
     fn the_window_stays_locked_until_the_result_arrives() {
@@ -1621,6 +1648,9 @@ mod tests {
             assert_eq!(app.state.case_dir, shown);
             let message = app.state.tr("drop_ignored_running");
             assert_ne!(message, "drop_ignored_running");
+            assert_eq!(app.notice.as_ref(), Some(&message));
+            app.notice = None;
+            drop_file(&mut app, std::path::Path::new("not-a-folder.txt"));
             assert_eq!(app.notice.as_ref(), Some(&message));
             // The refusal disappears with the run, also when the language changed meanwhile.
             app.state.ui_lang = if lang == "en" { "fr" } else { "en" }.into();
