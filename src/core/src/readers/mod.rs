@@ -58,16 +58,22 @@ type Versions = &'static [(u64, u64)];
 /// output formats is added here (rv-hashinv 0.5 only added the `collection_linked` audit entry and two finding
 /// codes; its hashes.csv, registry rows and reports are unchanged. The release-check minors of 2026-11-22 —
 /// rv-hashinv 0.6, rv-pdfauth 0.5, rv-imgauth 0.4, rv-rsmf 0.4, rv-mailauth 0.3, rv-certcheck 0.3, rv-avauth 0.3 —
-/// only added `update-check` and the GUI's start-up banner). The `source-versions` workflow fails when
+/// only added `update-check` and the GUI's start-up banner). All four of rv-hashinv 0.7, rv-rsmf 0.5, rv-mailauth 0.4 and
+/// rv-avauth 0.4 added in-app help (`ui_help_*`). HashInv also lists missing Triage package outputs in
+/// `collection_linked`. Neither action supplies timeline events. The `source-versions` workflow fails when
 /// the latest release of a source tool is not listed.
 const TABLE: [(&str, Versions, ReadFn); 7] = [
-    ("rv-hashinv", &[(0, 4), (0, 5), (0, 6)], hashinv::read),
+    (
+        "rv-hashinv",
+        &[(0, 4), (0, 5), (0, 6), (0, 7)],
+        hashinv::read,
+    ),
     ("rv-pdfauth", &[(0, 4), (0, 5)], pdfauth::read),
     ("rv-imgauth", &[(0, 3), (0, 4)], imgauth::read),
-    ("rv-rsmf", &[(0, 3), (0, 4)], rsmf::read),
-    ("rv-mailauth", &[(0, 2), (0, 3)], mailauth::read),
+    ("rv-rsmf", &[(0, 3), (0, 4), (0, 5)], rsmf::read),
+    ("rv-mailauth", &[(0, 2), (0, 3), (0, 4)], mailauth::read),
     ("rv-certcheck", &[(0, 2), (0, 3)], certcheck::read),
-    ("rv-avauth", &[(0, 2), (0, 3)], avauth::read),
+    ("rv-avauth", &[(0, 2), (0, 3), (0, 4)], avauth::read),
 ];
 
 /// `major.minor` of a semver string (`0.4.1`, `0.4.1-rc.1`).
@@ -946,7 +952,16 @@ mod tests {
                 && !img.supports("")
         );
         assert_eq!(r.len(), 7);
-        assert!(reader_for(&r, "rv-avauth").is_some());
+        for (tool, supported, next) in [
+            ("rv-hashinv", "0.7.0", "0.8.0"),
+            ("rv-rsmf", "0.5.0", "0.6.0"),
+            ("rv-mailauth", "0.4.0", "0.5.0"),
+            ("rv-avauth", "0.4.0", "0.5.0"),
+        ] {
+            let reader = reader_for(&r, tool).unwrap();
+            assert!(reader.supports(supported), "{tool} {supported}");
+            assert!(!reader.supports(next), "{tool} {next}");
+        }
         // Runs that are not sources: skipped by the build (run.rs), never read.
         for t in ["rv-timeline", "rv-hub", "rv-report"] {
             assert!(reader_for(&r, t).is_none(), "{t}");

@@ -151,8 +151,8 @@ Chaque signal, sa gravité et son libellé : [docs/reports.md](docs/reports.md#s
 - **Horloges et fuseaux.** Chaque source dépend de l'horloge et du fuseau réglés sur l'appareil qui l'a écrite. Les
   heures sans fuseau peuvent être décalées jusqu'à 14 heures par rapport à leur place ; elles ne sont jamais devinées.
 - **Versions des lecteurs.** Chaque lecteur prend en charge les versions de sortie publiées de son outil
-  (`rv-hashinv 0.4.x`–`0.6.x`, `rv-pdfauth 0.4.x`–`0.5.x`, `rv-imgauth 0.3.x`–`0.4.x`, `rv-rsmf 0.3.x`–`0.4.x`,
-  `rv-mailauth 0.2.x`–`0.3.x`, `rv-certcheck 0.2.x`–`0.3.x`, `rv-avauth 0.2.x`–`0.3.x`) ; les exécutions d'autres
+  (`rv-hashinv 0.4.x`–`0.7.x`, `rv-pdfauth 0.4.x`–`0.5.x`, `rv-imgauth 0.3.x`–`0.4.x`, `rv-rsmf 0.3.x`–`0.5.x`,
+  `rv-mailauth 0.2.x`–`0.4.x`, `rv-certcheck 0.2.x`–`0.3.x`, `rv-avauth 0.2.x`–`0.4.x`) ; les exécutions d'autres
   versions sont exclues et listées, jamais devinées.
 - **Analyse dérivée.** La chronologie n'est fiable que dans la mesure de la validation propre à chaque outil ; elle
   revérifie leurs traces, pas leur analyse.

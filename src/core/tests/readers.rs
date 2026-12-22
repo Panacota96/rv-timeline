@@ -662,7 +662,7 @@ fn every_kind_has_a_label_in_every_language() {
 /// QA 2026-11-19, D3: rv-hashinv 0.5 (released with the RV Triage collection link) keeps its 0.4 output formats
 /// and must be read; versions outside the table stay refused.
 #[test]
-fn hashinv_0_4_and_0_5_are_read_other_versions_are_not() {
+fn hashinv_supported_versions() {
     let all = readers::all();
     let hashinv = all.iter().find(|r| r.tool() == "rv-hashinv").unwrap();
     for (v, ok) in [
@@ -672,7 +672,8 @@ fn hashinv_0_4_and_0_5_are_read_other_versions_are_not() {
         ("0.5.1", true),
         ("0.3.1", false),
         ("0.6.0", true),
-        ("0.7.0", false),
+        ("0.7.0", true),
+        ("0.8.0", false),
         ("1.5.0", false),
         ("0.5", false),
     ] {
@@ -680,7 +681,10 @@ fn hashinv_0_4_and_0_5_are_read_other_versions_are_not() {
     }
     let listed = readers::supported_versions();
     assert!(
-        listed.contains(&("rv-hashinv".to_string(), "0.4.x, 0.5.x, 0.6.x".to_string())),
+        listed.contains(&(
+            "rv-hashinv".to_string(),
+            "0.4.x, 0.5.x, 0.6.x, 0.7.x".to_string()
+        )),
         "{listed:?}"
     );
 }
@@ -789,9 +793,9 @@ fn avauth_events() {
     assert!(out.warnings[0].contains("\"2026\""), "{:?}", out.warnings);
 }
 
-/// rv-avauth 0.2.x and 0.3.x are read; other versions are not.
+/// rv-avauth 0.2.x through 0.4.x are read; other versions are not.
 #[test]
-fn avauth_0_2_is_read_other_versions_are_not() {
+fn avauth_supported_versions() {
     let all = readers::all();
     let av = all.iter().find(|r| r.tool() == "rv-avauth").unwrap();
     for (v, ok) in [
@@ -799,7 +803,8 @@ fn avauth_0_2_is_read_other_versions_are_not() {
         ("0.2.7", true),
         ("0.3.0", true),
         ("0.1.0", false),
-        ("0.4.0", false),
+        ("0.4.0", true),
+        ("0.5.0", false),
     ] {
         assert_eq!(av.supports(v), ok, "{v}");
     }
