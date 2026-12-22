@@ -23,8 +23,9 @@
 use eframe::egui;
 use serde_json::{Value, json};
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{Metadata, symlink_metadata};
+use std::io;
 use std::path::{Path, PathBuf};
 
 /// One documented field (or control) of a screen: its stable id and the `ui` key of the label the form shows.
@@ -73,6 +74,7 @@ pub const PANEL_KEYS: &[&str] = &[
     "guide_file",
     "guide_open",
     "guide_missing",
+    "guide_launch_failed",
     "escape",
 ];
 const SCREEN_KEYS: &[&str] = &["title", "purpose", "steps", "field", "outputs"];
@@ -87,10 +89,13 @@ pub struct Help {
     screens: &'static [Screen],
     lang: String,
     open: bool,
-    guide_refused: bool,
+    guide_message: Option<&'static str>,
+    guide_file: Option<&'static str>,
+    guide_path: Option<PathBuf>,
+    guide_present: bool,
     shown: usize,
     events: Vec<(String, Value)>,
-    drawn: RefCell<BTreeSet<(String, String)>>,
+    drawn: RefCell<BTreeMap<String, BTreeSet<String>>>,
 }
 
 fn text_of(v: &Value) -> String {
@@ -109,10 +114,13 @@ impl Help {
             screens,
             lang: "en".into(),
             open: false,
-            guide_refused: false,
+            guide_message: None,
+            guide_file: None,
+            guide_path: None,
+            guide_present: false,
             shown: 0,
             events: vec![],
-            drawn: RefCell::new(BTreeSet::new()),
+            drawn: RefCell::default(),
         }
     }
 
@@ -120,7 +128,8 @@ impl Help {
     pub fn set_lang(&mut self, lang: &str) {
         if self.lang != lang {
             self.lang = lang.to_string();
-            self.guide_refused = false;
+            self.guide_message = None;
+            self.guide_file = None;
         }
     }
 
@@ -144,7 +153,8 @@ impl Help {
     pub fn open(&mut self, screen: &str) {
         self.shown = self.index(screen);
         self.open = true;
-        self.guide_refused = false;
+        self.guide_message = None;
+        self.guide_file = None;
         let s = self.shown_screen();
         self.events
             .push(("ui_help_opened".into(), json!({"screen": s})));
@@ -210,20 +220,40 @@ impl Help {
 
     /// The field's meaning, as hover text on the input (also when it is disabled). Records that the GUI drew it.
     pub fn field_tip(&self, r: egui::Response, screen: &str, id: &str) -> egui::Response {
-        self.drawn
-            .borrow_mut()
-            .insert((screen.to_string(), id.to_string()));
-        let tip = text_of(&self.entry(screen, id)["meaning"]);
-        if tip.is_empty() {
-            r
-        } else {
-            r.on_hover_text(tip.clone()).on_disabled_hover_text(tip)
+        {
+            let mut drawn = self.drawn.borrow_mut();
+            if let Some(fields) = drawn.get_mut(screen) {
+                if !fields.contains(id) {
+                    fields.insert(id.into());
+                }
+            } else {
+                drawn.insert(screen.into(), BTreeSet::from([id.into()]));
+            }
         }
+        let Some(text) = self.entry(screen, id)["meaning"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+        else {
+            return r;
+        };
+        // egui also uses hover text to describe widgets to screen readers.
+        if r.ctx.has_accesskit_node(r.id) {
+            return r.on_hover_text(text).on_disabled_hover_text(text);
+        }
+        let tip = |ui: &mut egui::Ui| {
+            ui.set_max_width(ui.spacing().tooltip_width);
+            ui.label(text);
+        };
+        r.on_hover_ui(tip).on_disabled_hover_ui(tip)
     }
 
     /// The (screen, field) pairs the GUI drew with [`Help::field_tip`] so far (tests).
     pub fn drawn(&self) -> Vec<(String, String)> {
-        self.drawn.borrow().iter().cloned().collect()
+        self.drawn
+            .borrow()
+            .iter()
+            .flat_map(|(screen, fields)| fields.iter().map(move |id| (screen.clone(), id.clone())))
+            .collect()
     }
 
     /// The "How to use" button for the top bar; opens the panel on `screen`.
@@ -240,20 +270,25 @@ impl Help {
         }
     }
 
-    fn open_guide(&mut self, exe_dir: Option<&Path>, guide_file: &str, open: impl FnOnce(&Path)) {
-        let guide = checked_guide(exe_dir, guide_file);
-        self.guide_refused = guide.is_none();
+    fn open_guide(
+        &mut self,
+        exe_dir: Option<&Path>,
+        guide_file: &str,
+        open: impl FnOnce(&Path) -> io::Result<()>,
+    ) {
         let path = exe_dir.map(|dir| dir.join("docs").join(guide_file));
-        self.events.push((
-            "ui_help_guide_opened".into(),
-            json!({
-                "path": path.map(|p| p.display().to_string()),
-                "result": if self.guide_refused { "refused" } else { "opened" },
-            }),
-        ));
-        if let Some(guide) = guide {
-            open(&guide);
-        }
+        let mut details = json!({"path": path.map(|p| p.display().to_string())});
+        let (result, message) = match checked_guide(exe_dir, guide_file).map(|p| open(&p)) {
+            None => ("refused", Some("guide_missing")),
+            Some(Err(error)) => {
+                details["error"] = json!(error.to_string());
+                ("launch_failed", Some("guide_launch_failed"))
+            }
+            Some(Ok(())) => ("launch_requested", None),
+        };
+        self.guide_message = message;
+        details["result"] = json!(result);
+        self.events.push(("ui_help_guide_opened".into(), details));
     }
 
     /// Draws the panel (a window over the form) when it is open. **Close** or Escape closes it.
@@ -271,10 +306,21 @@ impl Help {
         let mut close = false;
         let mut chosen = None;
         let mut open_guide = false;
-        let exe = std::env::current_exe().ok();
-        let exe_dir = exe.as_deref().and_then(Path::parent);
-        let guide_file = self.panel("guide_file");
-        let guide = exe_dir.map(|dir| dir.join("docs").join(&guide_file));
+        // Cache only the display hint. The click always checks the actual file again.
+        let guide_file = self.root()["help"]["panel"]["guide_file"]
+            .as_str()
+            .unwrap_or_default();
+        if self.guide_file != Some(guide_file) {
+            self.guide_file = Some(guide_file);
+            self.guide_message = None;
+            self.guide_path = std::env::current_exe()
+                .ok()
+                .and_then(|exe| Some(exe.parent()?.join("docs").join(guide_file)));
+            self.guide_present = self
+                .guide_path
+                .as_ref()
+                .is_some_and(|p| symlink_metadata(p).is_ok());
+        }
         let title = self.panel("title");
         egui::Window::new(title)
             .id(egui::Id::unique("rakvor-help-panel"))
@@ -296,9 +342,7 @@ impl Help {
                 egui::ScrollArea::vertical()
                     .max_height(height - 70.0)
                     .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        open_guide = self.body(ui, width - 40.0, guide.as_deref())
-                    });
+                    .show(ui, |ui| open_guide = self.body(ui, width - 40.0));
                 ui.separator();
                 ui.horizontal(|ui| {
                     close = ui
@@ -317,7 +361,8 @@ impl Help {
             ));
         }
         if open_guide {
-            self.open_guide(exe_dir, &guide_file, open_path);
+            let exe = std::env::current_exe().ok();
+            self.open_guide(exe.as_deref().and_then(Path::parent), guide_file, open_path);
         }
         if close {
             self.close();
@@ -325,7 +370,7 @@ impl Help {
     }
 
     /// The shown screen's purpose, steps, field table, outputs and guide. Returns true if Open was clicked.
-    fn body(&self, ui: &mut egui::Ui, width: f32, guide: Option<&Path>) -> bool {
+    fn body(&self, ui: &mut egui::Ui, width: f32) -> bool {
         let Some(screen) = self.screens.get(self.shown) else {
             return false;
         };
@@ -389,17 +434,18 @@ impl Help {
         ui.add_space(4.0);
         ui.add(egui::Label::new(egui::RichText::new(self.panel("read_only")).italics()).wrap());
         heading(ui, self.panel("guide"));
-        if let Some(path) = guide {
+        if let Some(path) = &self.guide_path {
             ui.add(
                 egui::Label::new(egui::RichText::new(path.display().to_string()).monospace())
                     .wrap(),
             );
         }
-        let present = guide.is_some_and(|path| symlink_metadata(path).is_ok());
-        if !present || self.guide_refused {
+        if let Some(key) = self.guide_message {
+            ui.weak(self.panel(key));
+        } else if !self.guide_present {
             ui.weak(self.panel("guide_missing"));
         }
-        present && ui.button(self.panel("guide_open")).clicked()
+        self.guide_present && ui.button(self.panel("guide_open")).clicked()
     }
 
     /// "Required", "Optional (default: ...)" or "Button".
@@ -466,13 +512,45 @@ fn is_redirect(metadata: &Metadata) -> bool {
     metadata.file_type().is_symlink()
 }
 
-fn open_path(p: &Path) {
+#[cfg(any(windows, test))]
+fn explorer_arg(path: &Path) -> io::Result<std::ffi::OsString> {
+    if path.as_os_str().as_encoded_bytes().contains(&b'"') {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "quote in guide path",
+        ));
+    }
+    let mut arg = std::ffi::OsString::from("\"");
+    arg.push(path);
+    arg.push("\"");
+    Ok(arg)
+}
+
+/// Waits for the launcher in the background, so that it does not stay as a zombie process.
+#[cfg(unix)]
+fn reap(mut child: std::process::Child) {
+    std::thread::spawn(move || child.wait());
+}
+
+fn open_path(p: &Path) -> io::Result<()> {
+    use std::process::Command;
     #[cfg(windows)]
-    let _ = std::process::Command::new("explorer").arg(p).spawn();
+    {
+        use std::os::windows::process::CommandExt;
+        // Explorer also splits on commas. Its exit status cannot confirm display.
+        Command::new("explorer")
+            .raw_arg(explorer_arg(p)?)
+            .spawn()
+            .map(|_| ())
+    }
     #[cfg(target_os = "macos")]
-    let _ = std::process::Command::new("open").arg(p).spawn();
+    {
+        Command::new("open").arg(p).spawn().map(reap)
+    }
     #[cfg(all(unix, not(target_os = "macos")))]
-    let _ = std::process::Command::new("xdg-open").arg(p).spawn();
+    {
+        Command::new("xdg-open").arg(p).spawn().map(reap)
+    }
 }
 
 fn nonempty(v: &Value) -> bool {
@@ -836,13 +914,87 @@ mod tests {
         std::fs::create_dir(&docs).unwrap();
         std::fs::write(docs.join("guide.md"), "guide").unwrap();
         let mut help = Help::new(|_| &Value::Null, &[]);
+        help.open_guide(Some(bundle.path()), "guide.md", |_| {
+            Err(io::Error::other("launcher unavailable"))
+        });
+        let (event, details) = help.take_events().pop().unwrap();
+        assert_eq!(event, "ui_help_guide_opened");
+        assert_eq!(details["result"], "launch_failed");
+        assert_eq!(details["error"], "launcher unavailable");
+        assert_eq!(help.guide_message, Some("guide_launch_failed"));
+
         let mut opened = None;
         help.open_guide(Some(bundle.path()), "guide.md", |p| {
             opened = Some(p.to_path_buf());
+            Ok(())
         });
         let guide = docs.join("guide.md").canonicalize().unwrap();
         assert_eq!(opened, Some(plain_path(&guide)));
-        assert_eq!(help.take_events()[0].1["result"], "opened");
+        assert_eq!(help.take_events()[0].1["result"], "launch_requested");
+        assert_eq!(help.guide_message, None);
+    }
+
+    #[test]
+    fn hovering_an_enabled_or_disabled_field_shows_its_meaning() {
+        fn painted(shape: &egui::Shape, text: &str) -> bool {
+            match shape {
+                egui::Shape::Text(t) => t.galley.text().contains(text),
+                egui::Shape::Vec(v) => v.iter().any(|s| painted(s, text)),
+                _ => false,
+            }
+        }
+        static CATALOG: std::sync::LazyLock<Value> = std::sync::LazyLock::new(
+            || json!({"help": {"main": {"field": {"go": {"meaning": "Starts the run."}}}}}),
+        );
+        let help = Help::new(|_| &CATALOG, &[]);
+        for accesskit in [false, true] {
+            for enabled in [true, false] {
+                let ctx = egui::Context::default();
+                if accesskit {
+                    ctx.enable_accesskit();
+                }
+                ctx.global_style_mut(|s| s.interaction.tooltip_delay = 0.0);
+                let mut target = egui::Pos2::ZERO;
+                let mut shown = false;
+                for step in 0..6 {
+                    let events = if step == 0 {
+                        vec![]
+                    } else {
+                        vec![egui::Event::PointerMoved(target)]
+                    };
+                    let raw = egui::RawInput {
+                        time: Some(f64::from(step)),
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            egui::vec2(400.0, 300.0),
+                        )),
+                        events,
+                        ..Default::default()
+                    };
+                    let mut out = ctx.run_ui(raw, |ui| {
+                        let r = ui.add_enabled(enabled, egui::Button::new("Go"));
+                        target = help.field_tip(r, "main", "go").rect.center();
+                    });
+                    out.textures_delta.clear();
+                    shown |= out
+                        .shapes
+                        .iter()
+                        .any(|s| painted(&s.shape, "Starts the run."));
+                }
+                assert!(shown, "accesskit {accesskit}, enabled {enabled}");
+            }
+        }
+    }
+
+    #[test]
+    fn explorer_quotes_the_entire_path() {
+        for path in [r"C:\a,b\guide.md", r"C:\a b\guía.md", r"C:\été\guide.md"] {
+            assert_eq!(
+                explorer_arg(Path::new(path)).unwrap(),
+                std::ffi::OsString::from(format!("\"{path}\""))
+            );
+        }
+        assert!(explorer_arg(Path::new("bad\"path")).is_err());
     }
 
     #[test]
@@ -854,6 +1006,7 @@ mod tests {
         help.open_guide(Some(bundle.path()), "../outside.md", |_| {
             panic!("opened a guide outside docs");
         });
+        assert_eq!(help.guide_message, Some("guide_missing"));
         assert_eq!(help.take_events()[0].1["result"], "refused");
     }
 

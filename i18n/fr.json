@@ -325,6 +325,7 @@
     "sign_pass": "Mot de passe du certificat",
     "start": "Construire la chronologie",
     "cancel": "Annuler",
+    "drop_ignored_running": "Dépôt ignoré : une exécution est en cours.",
     "cancelling": "Annulation : fin de l'exécution en cours, puis écriture des rapports partiels…",
     "files": "fichiers",
     "elapsed": "Temps écoulé",
@@ -337,6 +338,7 @@
     "findings": "constatations",
     "open_report": "Ouvrir le rapport",
     "open_logs": "Ouvrir le dossier des journaux",
+    "worker_interrupted": "Le traitement s’est arrêté de manière inattendue. Le dossier d’exécution est incomplet.",
     "warnings": "Avertissements",
     "lang_all": "Les trois (EN + ES + FR)",
     "case_dir": "Dossier de l'affaire",
@@ -478,6 +480,7 @@
       "guide": "Guide complet (français)",
       "guide_file": "quick-guide.fr.md",
       "guide_open": "Ouvrir le guide",
+      "guide_launch_failed": "Impossible de lancer le lecteur du guide.",
       "guide_missing": "Introuvable à côté de ce programme (copie portable ou version de développement) : voir docs/quick-guide.fr.md dans le zip de la version ou le dépôt.",
       "escape": "La touche Échap ferme aussi ce panneau."
     },

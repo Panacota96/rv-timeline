@@ -200,7 +200,17 @@ impl HashInvApp {
     fn drain(&mut self) {
         let Some(rx) = &self.rx else { return };
         let mut done = None;
-        while let Ok(m) = rx.try_recv() {
+        loop {
+            let m = match rx.try_recv() {
+                Ok(m) => m,
+                Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    if done.is_none() {
+                        done = Some(Err(self.state.tr("worker_interrupted")));
+                    }
+                    break;
+                }
+            };
             match m {
                 Msg::Event(e) => {
                     if let Event::Timestamp { status, reason, .. } = &e
@@ -218,6 +228,14 @@ impl HashInvApp {
         if let Some(r) = done {
             self.rx = None;
             self.started = None;
+            // Folders can be dropped again: the refusal no longer applies.
+            if self.notice.as_ref().is_some_and(|n| {
+                ["en", "es", "fr"]
+                    .iter()
+                    .any(|l| *n == rv_timeline_core::i18n::catalog(l).ui("drop_ignored_running"))
+            }) {
+                self.notice = None;
+            }
             match r {
                 Ok(_) => {
                     self.state.load_results();
@@ -377,7 +395,9 @@ impl HashInvApp {
                     .map(|f| f.path().to_path_buf())
                     .find(|p| p.is_dir())
             });
-            if let Some(p) = dropped {
+            if dropped.is_some() && self.state.is_running() {
+                self.notice = Some(self.state.tr("drop_ignored_running"));
+            } else if let Some(p) = dropped {
                 self.case_entry = p.display().to_string();
                 self.state.set_case_dir(&self.case_entry.clone());
             }
@@ -787,6 +807,7 @@ impl HashInvApp {
                 self.state.tr("warnings"),
                 self.state.warnings.len()
             ))
+            .default_open(true)
             .show(ui, |ui| {
                 for w in &self.state.warnings {
                     ui.label(w);
@@ -1456,7 +1477,8 @@ impl HashInvApp {
             self.themed = true;
         }
         self.drain();
-        if self.state.is_running() {
+        if self.rx.is_some() {
+            // Keep polling through RunFinished until Done or disconnect.
             // Keep the elapsed timer moving even when no event arrives.
             ui.ctx().request_repaint_after(Duration::from_millis(200));
         }
@@ -1514,6 +1536,92 @@ mod tests {
     use rv_timeline_core::audit::AuditLog;
     use rv_timeline_core::model::{ItemRef, Precision, SourceRef};
     use serde_json::json;
+
+    #[test]
+    fn a_drop_during_a_run_changes_nothing_and_says_so() {
+        #[derive(Debug)]
+        struct DropFile(PathBuf);
+        impl egui::DroppedFile for DropFile {
+            fn path(&self) -> &std::path::Path {
+                &self.0
+            }
+
+            fn bytes(&self) -> Result<Vec<u8>, String> {
+                unreachable!("drops use only the path")
+            }
+        }
+
+        let first = tempfile::tempdir().unwrap();
+        let second = tempfile::tempdir().unwrap();
+        for lang in ["en", "es", "fr"] {
+            let mut app = HashInvApp::new();
+            app.state.ui_lang = lang.into();
+            let ctx = egui::Context::default();
+            let drop_file = |app: &mut HashInvApp, path: &std::path::Path| {
+                let raw = egui::RawInput {
+                    dropped_files: vec![std::sync::Arc::new(DropFile(path.into()))],
+                    ..Default::default()
+                };
+                let mut out = ctx.run_ui(raw, |ui| app.draw(ui));
+                out.textures_delta.clear();
+            };
+            let shown = first.path().display().to_string();
+            drop_file(&mut app, first.path());
+            assert_eq!(app.state.case_dir, shown);
+            app.state.phase = crate::state::Phase::Running;
+            drop_file(&mut app, second.path());
+            assert_eq!(app.state.case_dir, shown);
+            let message = app.state.tr("drop_ignored_running");
+            assert_ne!(message, "drop_ignored_running");
+            assert_eq!(app.notice.as_ref(), Some(&message));
+            // The refusal disappears with the run, also when the language changed meanwhile.
+            app.state.ui_lang = if lang == "en" { "fr" } else { "en" }.into();
+            let (tx, rx) = channel();
+            app.rx = Some(rx);
+            tx.send(Msg::Done(Err("stopped".into()))).unwrap();
+            app.drain();
+            assert_eq!(app.notice, None);
+        }
+    }
+
+    #[test]
+    fn silent_disconnect_drains_then_fails() {
+        let mut app = HashInvApp::new();
+        app.state.start();
+        app.started = Some(Instant::now());
+        let (tx, rx) = channel();
+        app.rx = Some(rx);
+        app.drain();
+        assert!(app.state.is_running());
+        tx.send(Msg::Event(Event::ItemStarted {
+            index: 1,
+            path: "queued".into(),
+            size: 1,
+        }))
+        .unwrap();
+        drop(tx);
+        app.drain();
+        assert_eq!(app.state.current_item, "queued");
+        assert!(matches!(app.state.phase, Phase::Failed(_)));
+        assert!(app.rx.is_none() && app.started.is_none());
+    }
+
+    #[test]
+    fn done_before_disconnect_keeps_results() {
+        let mut app = HashInvApp::new();
+        app.state.start();
+        let (tx, rx) = channel();
+        app.rx = Some(rx);
+        tx.send(Msg::Done(Ok(RunSummary {
+            run_id: "completed".into(),
+            ..Default::default()
+        })))
+        .unwrap();
+        drop(tx);
+        app.drain();
+        assert!(app.rx.is_none());
+        assert!(!matches!(app.state.phase, Phase::Failed(_)));
+    }
 
     fn launch(args: &[&str]) -> HashInvApp {
         HashInvApp::from_launch(parse_launch_args(args.iter().map(std::ffi::OsString::from)))
