@@ -1351,6 +1351,7 @@ fn timeline_pipeline(
     let mut by_tool: BTreeMap<String, u64> = BTreeMap::new();
     let mut by_kind: BTreeMap<String, u64> = BTreeMap::new();
     let (mut filtered_out, mut kept_total, mut times_skipped) = (0u64, 0u64, 0u64);
+    let mut input_entries_skipped = 0u64;
     let (mut cap_reached, mut cancelled) = (false, false);
     for (i, r) in discovered.into_iter().enumerate() {
         let index = i as u64 + 1;
@@ -1406,8 +1407,11 @@ fn timeline_pipeline(
                         events,
                         skipped: run_skipped,
                         warnings,
+                        input_skipped,
+                        input_skipped_paths,
                     } = outcome;
                     times_skipped += run_skipped;
+                    input_entries_skipped += input_skipped;
                     let read = events.len() as u64;
                     let mut kept: Vec<TimeEvent> = events
                         .into_iter()
@@ -1447,6 +1451,11 @@ fn timeline_pipeline(
                     d["times_skipped"] = json!(run_skipped);
                     if !warnings.is_empty() {
                         d["times_skipped_examples"] = json!(warnings);
+                    }
+                    // Links the source run did not follow: what they point to was not examined.
+                    d["input_entries_skipped"] = json!(input_skipped);
+                    if !input_skipped_paths.is_empty() {
+                        d["input_entries_skipped_examples"] = json!(input_skipped_paths);
                     }
                     log.record("run_read", Some(&r.run_dir), d).map_err(io)?;
                     if dropped > 0 {
@@ -1765,6 +1774,7 @@ fn timeline_pipeline(
             filtered_out,
             zone_unknown,
             times_skipped,
+            input_entries_skipped,
             by_tool,
             by_kind,
             signals: signals.clone(),

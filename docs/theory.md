@@ -357,6 +357,12 @@ returns nothing otherwise; the value is then skipped (never invented) and counte
 examples) in the run's `run_read` audit entry, the total in `statistics.json`, and the limitation
 `TL_TIMES_SKIPPED` in every report.
 
+The source tools do not follow links or junctions in their input. When a run recorded such skipped entries
+(`input_entry_skipped`), its `run_read` audit entry gives their number and up to 100 paths
+(`input_entries_skipped`), `statistics.json` the total, and every report the limitation `TL_INPUT_SKIPPED`: no
+event of an item behind such a link does not mean that nothing happened. Older tool versions skipped links
+without recording them, so no note does not prove that no link was skipped.
+
 When the analysis run that wrote an item's outputs found that its copy **differs from the registry**
 (`evidence_verified_against_case` with `match: false`), every event of that item from that run carries the detail
 `registry_match: differs`: its times describe a file that is not bit-identical to the registered evidence. Every value keeps its **precision** (`day` for

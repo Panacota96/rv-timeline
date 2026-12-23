@@ -1062,6 +1062,84 @@ fn an_unparseable_time_is_counted_never_placed() {
     assert!(!jsonl.contains("2026:13:45"));
 }
 
+/// Links the source run did not follow must reach the examiner: audit log, statistics and the report's limitations.
+#[test]
+fn skipped_input_links_are_shown() {
+    let tmp = tempfile::tempdir().unwrap();
+    let case = tmp.path().join("case");
+    copy_dir(&sample(), &case);
+    let run = readers::discover_runs(&case)
+        .unwrap()
+        .into_iter()
+        .find(|r| r.tool == "rv-imgauth")
+        .unwrap();
+    let audit_p = case.join(&run.run_dir).join("logs/audit.jsonl");
+    let mut audit = read_lines(&audit_p);
+    let start = audit
+        .iter()
+        .position(|e| e["action"] == "run_started")
+        .unwrap();
+    let mut link = audit[start].clone();
+    link.insert("action".into(), json!("input_entry_skipped"));
+    link.insert(
+        "details".into(),
+        json!({"path": "R:/evidence/DCIM", "kind": "junction"}),
+    );
+    audit.insert(start + 1, link);
+    for (i, e) in audit.iter_mut().enumerate() {
+        e.insert("seq".into(), json!(i + 1));
+    }
+    write_lines(&audit_p, &audit);
+    reseal_run(&case, &run.run_dir, None);
+
+    let cfg = RunConfig {
+        algorithms: vec![HashAlgo::Sha256],
+        langs: vec!["en".into(), "es".into(), "fr".into()],
+        actor: "tester".into(),
+        frontend: "test".into(),
+        tool_version: "0.0.0".into(),
+        ..Default::default()
+    };
+    let opts = TimelineOptions {
+        case_dir: case.clone(),
+        ..TimelineOptions::default()
+    };
+    let s = rv_timeline_core::run::run_timeline(&cfg, &opts, &mut |_| {}, &AtomicBool::new(false))
+        .unwrap();
+    let mut with = 0;
+    for e in read_lines(&s.log_dir.join("audit.jsonl")) {
+        if e["action"] != "run_read" {
+            continue;
+        }
+        let d = &e["details"];
+        if e["item"] == run.run_dir.as_str() {
+            with += 1;
+            assert_eq!(d["input_entries_skipped"], 1);
+            assert_eq!(
+                d["input_entries_skipped_examples"],
+                json!(["R:/evidence/DCIM"])
+            );
+        } else {
+            assert_eq!(d["input_entries_skipped"], 0);
+        }
+    }
+    assert_eq!(with, 1);
+    let stats: Value =
+        serde_json::from_slice(&std::fs::read(s.report_dir.join("statistics.json")).unwrap())
+            .unwrap();
+    assert_eq!(stats["timeline"]["input_entries_skipped"], 1);
+    assert_eq!(stats["limitations"][0], "TL_INPUT_SKIPPED");
+    for (lang, text) in [
+        ("en", "recorded 1 skipped input entries"),
+        ("es", "registraron 1 entradas omitidas"),
+        ("fr", "ont enregistré 1 entrées ignorées"),
+    ] {
+        let html =
+            std::fs::read_to_string(s.report_dir.join(format!("statistics.{lang}.html"))).unwrap();
+        assert!(html.contains(text), "{lang}");
+    }
+}
+
 /// Every key of every entry of every run's audit log deleted in turn, then re-sealed (the fuzz loop found a
 /// panic on a missing `ts_utc`): the run is verified or excluded, never a panic.
 #[test]

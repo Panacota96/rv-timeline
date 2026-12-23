@@ -1,4 +1,4 @@
-//! rv-hashinv 0.4.x (intake). Events: `intake.registered` per newly registered item (the registry's
+//! rv-hashinv 0.4.x–0.7.x (intake). Events: `intake.registered` per newly registered item (the registry's
 //! `registered_utc`, as `technical.json` → `/case/intake_utc` reports it; the audit entry `evidence_registered`
 //! when the item has no technical report), `fs.modified` (the file-system modification time the run recorded),
 //! `run.started`, `run.finished`, `run.timestamped`.

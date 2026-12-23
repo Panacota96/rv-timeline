@@ -1,4 +1,4 @@
-//! rv-rsmf 0.3.x (chat exports → RSMF). Reads `rsmf/trace.json` (one row per converted event: export,
+//! rv-rsmf 0.3.x–0.5.x (chat exports → RSMF). Reads `rsmf/trace.json` (one row per converted event: export,
 //! source_file, line, source_time as written in the export, utc as rv-rsmf computed it, conversation, kind) and
 //! `rsmf/conversions.json` (export → item index, source kind). Events:
 //!
