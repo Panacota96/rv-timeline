@@ -60,7 +60,9 @@ type Versions = &'static [(u64, u64)];
 /// rv-hashinv 0.6, rv-pdfauth 0.5, rv-imgauth 0.4, rv-rsmf 0.4, rv-mailauth 0.3, rv-certcheck 0.3, rv-avauth 0.3 —
 /// only added `update-check` and the GUI's start-up banner). All four of rv-hashinv 0.7, rv-rsmf 0.5, rv-mailauth 0.4 and
 /// rv-avauth 0.4 added in-app help (`ui_help_*`). HashInv also lists missing Triage package outputs in
-/// `collection_linked`. Neither action supplies timeline events. The `source-versions` workflow fails when
+/// `collection_linked`. rv-pdfauth 0.6, rv-imgauth 0.5 and rv-certcheck 0.4 added the same help, and like rv-rsmf 0.5
+/// they record links skipped in the input (`input_entry_skipped`, a count in statistics.json). None of these actions
+/// supplies timeline events. The `source-versions` workflow fails when
 /// the latest release of a source tool is not listed.
 const TABLE: [(&str, Versions, ReadFn); 7] = [
     (
@@ -68,11 +70,11 @@ const TABLE: [(&str, Versions, ReadFn); 7] = [
         &[(0, 4), (0, 5), (0, 6), (0, 7)],
         hashinv::read,
     ),
-    ("rv-pdfauth", &[(0, 4), (0, 5)], pdfauth::read),
-    ("rv-imgauth", &[(0, 3), (0, 4)], imgauth::read),
+    ("rv-pdfauth", &[(0, 4), (0, 5), (0, 6)], pdfauth::read),
+    ("rv-imgauth", &[(0, 3), (0, 4), (0, 5)], imgauth::read),
     ("rv-rsmf", &[(0, 3), (0, 4), (0, 5)], rsmf::read),
     ("rv-mailauth", &[(0, 2), (0, 3), (0, 4)], mailauth::read),
-    ("rv-certcheck", &[(0, 2), (0, 3)], certcheck::read),
+    ("rv-certcheck", &[(0, 2), (0, 3), (0, 4)], certcheck::read),
     ("rv-avauth", &[(0, 2), (0, 3), (0, 4)], avauth::read),
 ];
 
@@ -946,7 +948,7 @@ mod tests {
         assert!(img.supports("0.3.0") && img.supports("0.3.1") && img.supports("0.3.12-rc.1"));
         assert!(img.supports("0.4.0"));
         assert!(
-            !img.supports("0.5.0")
+            !img.supports("0.6.0")
                 && !img.supports("0.2.9")
                 && !img.supports("0.3")
                 && !img.supports("")
@@ -957,6 +959,9 @@ mod tests {
             ("rv-rsmf", "0.5.0", "0.6.0"),
             ("rv-mailauth", "0.4.0", "0.5.0"),
             ("rv-avauth", "0.4.0", "0.5.0"),
+            ("rv-pdfauth", "0.6.0", "0.7.0"),
+            ("rv-imgauth", "0.5.0", "0.6.0"),
+            ("rv-certcheck", "0.4.0", "0.5.0"),
         ] {
             let reader = reader_for(&r, tool).unwrap();
             assert!(reader.supports(supported), "{tool} {supported}");

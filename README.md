@@ -144,8 +144,8 @@ Every signal, its severity and wording: [docs/reports.md](docs/reports.md#signal
 - **Clocks and zones.** Every source depends on the clock and zone setting of the device that wrote it. Times
   without a zone may be off by up to 14 hours from where they are placed; they are never guessed.
 - **Reader versions.** Each reader supports the released output versions of its tool (`rv-hashinv 0.4.x`–`0.7.x`,
-  `rv-pdfauth 0.4.x`–`0.5.x`, `rv-imgauth 0.3.x`–`0.4.x`, `rv-rsmf 0.3.x`–`0.5.x`, `rv-mailauth 0.2.x`–`0.4.x`,
-  `rv-certcheck 0.2.x`–`0.3.x`, `rv-avauth 0.2.x`–`0.4.x`); runs of other
+  `rv-pdfauth 0.4.x`–`0.6.x`, `rv-imgauth 0.3.x`–`0.5.x`, `rv-rsmf 0.3.x`–`0.5.x`, `rv-mailauth 0.2.x`–`0.4.x`,
+  `rv-certcheck 0.2.x`–`0.4.x`, `rv-avauth 0.2.x`–`0.4.x`); runs of other
   versions are excluded and listed, never guessed.
 - **Derived analysis.** The timeline is only as reliable as each tool's own validation; it re-checks their records,
   not their analysis.

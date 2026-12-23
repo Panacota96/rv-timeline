@@ -1,4 +1,4 @@
-//! rv-certcheck 0.2.x (certificates, CRLs, OCSP, RFC 3161 tokens). Reads each item's `chain.json`. Sub-item:
+//! rv-certcheck 0.2.x–0.4.x (certificates, CRLs, OCSP, RFC 3161 tokens). Reads each item's `chain.json`. Sub-item:
 //! `c<n>`, the n-th certificate of the item (file order, from 1) when the file holds several certificates; none
 //! when it holds one. Events:
 //!

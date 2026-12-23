@@ -1,4 +1,4 @@
-//! rv-imgauth 0.3.x (images). Reads each item's `metadata.json` (every tag the tool read: `/tags/<i>` =
+//! rv-imgauth 0.3.x–0.5.x (images). Reads each item's `metadata.json` (every tag the tool read: `/tags/<i>` =
 //! {group, name, value}, plus `/xmp_history`). Events:
 //!
 //! | Kind | Source tags |
