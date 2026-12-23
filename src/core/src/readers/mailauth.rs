@@ -1,4 +1,4 @@
-//! rv-mailauth 0.2.x (email). Reads each message's `headers.json` (an `.eml`, an `.msg`, or one message of an
+//! rv-mailauth 0.2.x–0.4.x (email). Reads each message's `headers.json` (an `.eml`, an `.msg`, or one message of an
 //! mbox: sub-item `#n`, path `<mbox>#n@offset`) and each mbox's `mbox_index.json`. Events:
 //!
 //! | Kind | Source |

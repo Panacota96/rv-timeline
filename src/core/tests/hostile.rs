@@ -828,24 +828,25 @@ fn run_of(case: &Path, run_dir: &str) -> RunRef {
         .unwrap()
 }
 
-#[test]
-fn hashinv_help_and_missing_collection_outputs_do_not_change_events() {
+/// Rewrites `tool`'s run in a copy of the sample case as `version`, with `extra` audit entries after `run_started`
+/// and everything sealed again: the run must verify and give the same events as before.
+fn assert_new_version_gives_the_same_events(tool: &str, version: &str, extra: &[(&str, Value)]) {
     let tmp = tempfile::tempdir().unwrap();
     let case = tmp.path().join("case");
     copy_dir(&sample(), &case);
     let run = readers::discover_runs(&case)
         .unwrap()
         .into_iter()
-        .find(|r| r.tool == "rv-hashinv")
+        .find(|r| r.tool == tool)
         .unwrap();
     let before = readers::read_run_outcome(&case, &run).unwrap();
-    assert!(!before.events.is_empty());
+    assert!(!before.events.is_empty(), "{tool}");
 
     let log_p = case.join("case-log.jsonl");
     let mut log = read_lines(&log_p);
     for e in &mut log {
         if e["details"]["run_dir"] == run.run_dir {
-            e.get_mut("details").unwrap()["version"] = json!("0.7.0");
+            e.get_mut("details").unwrap()["version"] = json!(version);
         }
     }
     write_lines(&log_p, &log);
@@ -855,21 +856,17 @@ fn hashinv_help_and_missing_collection_outputs_do_not_change_events() {
         .iter()
         .position(|e| e["action"] == "run_started")
         .unwrap();
-    audit[start].get_mut("details").unwrap()["version"] = json!("0.7.0");
-    let mut help = audit[start].clone();
-    help.insert("action".into(), json!("ui_help_opened"));
-    help.insert("details".into(), json!({"screen": "setup"}));
-    let mut link = help.clone();
-    link.insert("action".into(), json!("collection_linked"));
-    link.insert(
-        "details".into(),
-        json!({
-            "verification": "problems", "problems": ["A.pf: missing (#3)"],
-            "items": {"matched": 2, "mismatched": 0},
-            "missing_outputs": [{"entry": 3, "name": "A.pf"}]
-        }),
-    );
-    audit.splice(start + 1..start + 1, [help, link]);
+    audit[start].get_mut("details").unwrap()["version"] = json!(version);
+    let added: Vec<_> = extra
+        .iter()
+        .map(|(action, details)| {
+            let mut e = audit[start].clone();
+            e.insert("action".into(), json!(action));
+            e.insert("details".into(), details.clone());
+            e
+        })
+        .collect();
+    audit.splice(start + 1..start + 1, added);
     for (i, e) in audit.iter_mut().enumerate() {
         e.insert("seq".into(), json!(i + 1));
     }
@@ -878,6 +875,7 @@ fn hashinv_help_and_missing_collection_outputs_do_not_change_events() {
 
     let checked = readers::verify_run(&case, run_of(&case, &run.run_dir));
     assert_eq!(checked.status, RunStatus::Verified, "{checked:?}");
+    assert_eq!(checked.tool_version, version);
     let after = readers::read_run_outcome(&case, &checked).unwrap();
     let times = |out: readers::ReadOutcome| {
         out.events
@@ -885,7 +883,47 @@ fn hashinv_help_and_missing_collection_outputs_do_not_change_events() {
             .map(|e| (e.kind, e.utc_s, e.utc_ns))
             .collect::<Vec<_>>()
     };
-    assert_eq!(times(before), times(after));
+    assert_eq!(times(before), times(after), "{tool} {version}");
+}
+
+#[test]
+fn hashinv_help_and_missing_collection_outputs_do_not_change_events() {
+    assert_new_version_gives_the_same_events(
+        "rv-hashinv",
+        "0.7.0",
+        &[
+            ("ui_help_opened", json!({"screen": "setup"})),
+            (
+                "collection_linked",
+                json!({
+                    "verification": "problems", "problems": ["A.pf: missing (#3)"],
+                    "items": {"matched": 2, "mismatched": 0},
+                    "missing_outputs": [{"entry": 3, "name": "A.pf"}]
+                }),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn help_and_skipped_links_do_not_change_events() {
+    for (tool, version) in [
+        ("rv-pdfauth", "0.6.0"),
+        ("rv-imgauth", "0.5.0"),
+        ("rv-certcheck", "0.4.0"),
+    ] {
+        assert_new_version_gives_the_same_events(
+            tool,
+            version,
+            &[
+                ("ui_help_opened", json!({"screen": "setup"})),
+                (
+                    "input_entry_skipped",
+                    json!({"path": "R:/evidence/link", "kind": "junction"}),
+                ),
+            ],
+        );
+    }
 }
 
 /// Recorded output paths that lead out of the run folder: `..` with either separator, absolute paths. The
@@ -1022,6 +1060,84 @@ fn an_unparseable_time_is_counted_never_placed() {
     assert_eq!(stats["limitations"][0], "TL_TIMES_SKIPPED");
     let jsonl = std::fs::read_to_string(s.report_dir.join("timeline.jsonl")).unwrap();
     assert!(!jsonl.contains("2026:13:45"));
+}
+
+/// Links the source run did not follow must reach the examiner: audit log, statistics and the report's limitations.
+#[test]
+fn skipped_input_links_are_shown() {
+    let tmp = tempfile::tempdir().unwrap();
+    let case = tmp.path().join("case");
+    copy_dir(&sample(), &case);
+    let run = readers::discover_runs(&case)
+        .unwrap()
+        .into_iter()
+        .find(|r| r.tool == "rv-imgauth")
+        .unwrap();
+    let audit_p = case.join(&run.run_dir).join("logs/audit.jsonl");
+    let mut audit = read_lines(&audit_p);
+    let start = audit
+        .iter()
+        .position(|e| e["action"] == "run_started")
+        .unwrap();
+    let mut link = audit[start].clone();
+    link.insert("action".into(), json!("input_entry_skipped"));
+    link.insert(
+        "details".into(),
+        json!({"path": "R:/evidence/DCIM", "kind": "junction"}),
+    );
+    audit.insert(start + 1, link);
+    for (i, e) in audit.iter_mut().enumerate() {
+        e.insert("seq".into(), json!(i + 1));
+    }
+    write_lines(&audit_p, &audit);
+    reseal_run(&case, &run.run_dir, None);
+
+    let cfg = RunConfig {
+        algorithms: vec![HashAlgo::Sha256],
+        langs: vec!["en".into(), "es".into(), "fr".into()],
+        actor: "tester".into(),
+        frontend: "test".into(),
+        tool_version: "0.0.0".into(),
+        ..Default::default()
+    };
+    let opts = TimelineOptions {
+        case_dir: case.clone(),
+        ..TimelineOptions::default()
+    };
+    let s = rv_timeline_core::run::run_timeline(&cfg, &opts, &mut |_| {}, &AtomicBool::new(false))
+        .unwrap();
+    let mut with = 0;
+    for e in read_lines(&s.log_dir.join("audit.jsonl")) {
+        if e["action"] != "run_read" {
+            continue;
+        }
+        let d = &e["details"];
+        if e["item"] == run.run_dir.as_str() {
+            with += 1;
+            assert_eq!(d["input_entries_skipped"], 1);
+            assert_eq!(
+                d["input_entries_skipped_examples"],
+                json!(["R:/evidence/DCIM"])
+            );
+        } else {
+            assert_eq!(d["input_entries_skipped"], 0);
+        }
+    }
+    assert_eq!(with, 1);
+    let stats: Value =
+        serde_json::from_slice(&std::fs::read(s.report_dir.join("statistics.json")).unwrap())
+            .unwrap();
+    assert_eq!(stats["timeline"]["input_entries_skipped"], 1);
+    assert_eq!(stats["limitations"][0], "TL_INPUT_SKIPPED");
+    for (lang, text) in [
+        ("en", "recorded 1 skipped input entries"),
+        ("es", "registraron 1 entradas omitidas"),
+        ("fr", "ont enregistré 1 entrées ignorées"),
+    ] {
+        let html =
+            std::fs::read_to_string(s.report_dir.join(format!("statistics.{lang}.html"))).unwrap();
+        assert!(html.contains(text), "{lang}");
+    }
 }
 
 /// Every key of every entry of every run's audit log deleted in turn, then re-sealed (the fuzz loop found a

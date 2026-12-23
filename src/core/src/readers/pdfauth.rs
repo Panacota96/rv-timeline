@@ -1,4 +1,4 @@
-//! rv-pdfauth 0.4.x (PDF). Sub-items are revisions (`r1`, `r2`, …). Events:
+//! rv-pdfauth 0.4.x–0.6.x (PDF). Sub-items are revisions (`r1`, `r2`, …). Events:
 //!
 //! | Kind | Source |
 //! | --- | --- |

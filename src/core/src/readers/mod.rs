@@ -45,6 +45,10 @@ pub struct ReadOutcome {
     pub skipped: u64,
     /// One line per skipped value (`file pointer: "value"`), capped at [`MAX_WARNINGS`].
     pub warnings: Vec<String>,
+    /// Input entries (links, junctions, special files) the source run recorded as skipped, not examined.
+    pub input_skipped: u64,
+    /// Their paths, capped at [`MAX_WARNINGS`].
+    pub input_skipped_paths: Vec<String>,
 }
 
 pub const MAX_WARNINGS: usize = 100;
@@ -60,7 +64,9 @@ type Versions = &'static [(u64, u64)];
 /// rv-hashinv 0.6, rv-pdfauth 0.5, rv-imgauth 0.4, rv-rsmf 0.4, rv-mailauth 0.3, rv-certcheck 0.3, rv-avauth 0.3 —
 /// only added `update-check` and the GUI's start-up banner). All four of rv-hashinv 0.7, rv-rsmf 0.5, rv-mailauth 0.4 and
 /// rv-avauth 0.4 added in-app help (`ui_help_*`). HashInv also lists missing Triage package outputs in
-/// `collection_linked`. Neither action supplies timeline events. The `source-versions` workflow fails when
+/// `collection_linked`. rv-pdfauth 0.6, rv-imgauth 0.5 and rv-certcheck 0.4 added the same help, and like rv-rsmf 0.5
+/// they record links skipped in the input (`input_entry_skipped`, a count in statistics.json). None of these actions
+/// supplies timeline events; skipped links are counted and shown as `TL_INPUT_SKIPPED`. The `source-versions` workflow fails when
 /// the latest release of a source tool is not listed.
 const TABLE: [(&str, Versions, ReadFn); 7] = [
     (
@@ -68,11 +74,11 @@ const TABLE: [(&str, Versions, ReadFn); 7] = [
         &[(0, 4), (0, 5), (0, 6), (0, 7)],
         hashinv::read,
     ),
-    ("rv-pdfauth", &[(0, 4), (0, 5)], pdfauth::read),
-    ("rv-imgauth", &[(0, 3), (0, 4)], imgauth::read),
+    ("rv-pdfauth", &[(0, 4), (0, 5), (0, 6)], pdfauth::read),
+    ("rv-imgauth", &[(0, 3), (0, 4), (0, 5)], imgauth::read),
     ("rv-rsmf", &[(0, 3), (0, 4), (0, 5)], rsmf::read),
     ("rv-mailauth", &[(0, 2), (0, 3), (0, 4)], mailauth::read),
-    ("rv-certcheck", &[(0, 2), (0, 3)], certcheck::read),
+    ("rv-certcheck", &[(0, 2), (0, 3), (0, 4)], certcheck::read),
     ("rv-avauth", &[(0, 2), (0, 3), (0, 4)], avauth::read),
 ];
 
@@ -482,6 +488,9 @@ pub struct RunData {
     pub items: BTreeMap<u64, RunItem>,
     /// Output path → the `item` its `output_written` entry names (e.g. `<mbox>#2@1372` for a derived message).
     pub output_items: BTreeMap<String, String>,
+    /// `input_entry_skipped` entries: their number, and the first [`MAX_WARNINGS`] paths.
+    pub input_skipped: u64,
+    pub input_skipped_paths: Vec<String>,
 }
 
 fn digest_map(v: &Value) -> BTreeMap<String, String> {
@@ -556,6 +565,8 @@ impl RunData {
         let mut digests = BTreeMap::new();
         let mut items: BTreeMap<u64, RunItem> = BTreeMap::new();
         let mut output_items = BTreeMap::new();
+        let mut input_skipped = 0u64;
+        let mut input_skipped_paths = Vec::new();
         for (line, e) in &audit {
             for (p, h) in recorded_outputs(e) {
                 if let Some(i) = e.get("item").and_then(Value::as_str)
@@ -566,6 +577,12 @@ impl RunData {
                 digests.insert(p, h);
             }
             let d = &at(e, "details");
+            if e.get("action").and_then(Value::as_str) == Some("input_entry_skipped") {
+                input_skipped += 1;
+                if input_skipped_paths.len() < MAX_WARNINGS {
+                    input_skipped_paths.push(cap(s(&d["path"])));
+                }
+            }
             let Some(index) = d["index"].as_u64() else {
                 continue;
             };
@@ -606,6 +623,8 @@ impl RunData {
             digests,
             items,
             output_items,
+            input_skipped,
+            input_skipped_paths,
         })
     }
 
@@ -748,7 +767,11 @@ impl<'a> Emitter<'a> {
         Emitter {
             data,
             counters: BTreeMap::new(),
-            out: ReadOutcome::default(),
+            out: ReadOutcome {
+                input_skipped: data.input_skipped,
+                input_skipped_paths: data.input_skipped_paths.clone(),
+                ..Default::default()
+            },
         }
     }
 
@@ -946,7 +969,7 @@ mod tests {
         assert!(img.supports("0.3.0") && img.supports("0.3.1") && img.supports("0.3.12-rc.1"));
         assert!(img.supports("0.4.0"));
         assert!(
-            !img.supports("0.5.0")
+            !img.supports("0.6.0")
                 && !img.supports("0.2.9")
                 && !img.supports("0.3")
                 && !img.supports("")
@@ -957,6 +980,9 @@ mod tests {
             ("rv-rsmf", "0.5.0", "0.6.0"),
             ("rv-mailauth", "0.4.0", "0.5.0"),
             ("rv-avauth", "0.4.0", "0.5.0"),
+            ("rv-pdfauth", "0.6.0", "0.7.0"),
+            ("rv-imgauth", "0.5.0", "0.6.0"),
+            ("rv-certcheck", "0.4.0", "0.5.0"),
         ] {
             let reader = reader_for(&r, tool).unwrap();
             assert!(reader.supports(supported), "{tool} {supported}");
@@ -1008,6 +1034,8 @@ mod tests {
             digests: BTreeMap::new(),
             items,
             output_items: BTreeMap::new(),
+            input_skipped: 0,
+            input_skipped_paths: Vec::new(),
         };
         let mut em = Emitter::new(&data);
         for i in [1, 2] {

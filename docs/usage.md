@@ -44,7 +44,7 @@ sequenceDiagram
 | --- | --- |
 | The installed tool is the genuine release and works | [installation.md](installation.md) steps 2–6: `SHA256SUMS`, provenance, Authenticode, `rv-timeline self-test`, the sample case |
 | The case folder exists and is intact | Created by rv-hashinv at intake; `rv-timeline verify-case <CASE>` exits 0 |
-| The analysis runs are finished and of supported versions | rv-hashinv 0.4.x–0.7.x, rv-pdfauth 0.4.x–0.5.x, rv-imgauth 0.3.x–0.4.x, rv-rsmf 0.3.x–0.5.x, rv-mailauth 0.2.x–0.4.x, rv-certcheck 0.2.x–0.3.x, rv-avauth 0.2.x–0.4.x; RV Hub and RV Report runs are skipped, not excluded ([theory.md B3](theory.md#b3-run-discovery-and-verification)); other versions are excluded, never guessed |
+| The analysis runs are finished and of supported versions | rv-hashinv 0.4.x–0.7.x, rv-pdfauth 0.4.x–0.6.x, rv-imgauth 0.3.x–0.5.x, rv-rsmf 0.3.x–0.5.x, rv-mailauth 0.2.x–0.4.x, rv-certcheck 0.2.x–0.4.x, rv-avauth 0.2.x–0.4.x; RV Hub and RV Report runs are skipped, not excluded ([theory.md B3](theory.md#b3-run-discovery-and-verification)); other versions are excluded, never guessed |
 | The zone of each source is documented | Device settings noted at collection (camera menu, phone settings, mail server zone); for chat exports, the zone you give rv-rsmf `--timezone`. A source without a zone stays "zone unknown" ([theory.md A5](theory.md#a5-times-without-a-time-zone)) |
 | The workstation clock | Synchronised (time source noted); the build's audit log and `EVENT_IN_FUTURE` references use run times |
 | Legal basis | Mandate and data-protection basis ([admissibility.md](admissibility.md#55-personal-data)) |
@@ -323,7 +323,7 @@ A single file in PowerShell: `(Get-FileHash <file> -Algorithm SHA256).Hash.ToLow
 | `the case log is locked by <tool> (…); try again when it has finished` | Another tool is writing; wait and run again. A lock older than 10 minutes is reported as stale and never deleted automatically. |
 | `--from`/`--to` refused | Use RFC 3339 with a zone: `2026-11-01T00:00:00Z` or `2026-11-01T00:00:00-05:00`. |
 | `unknown display zone '…'` | `UTC`, a fixed offset (`-05:00`, `+0100`), `America/Bogota` or `Europe/Paris` only (no tz database). |
-| Fewer events than expected for an item | The source tool did not write that time, the reader skipped a value it could not parse (`TL_TIMES_SKIPPED` in the reports; `times_skipped` and examples in the run's `run_read` audit entry), the window or cap left it out, or the run is excluded. Check the source tool's report for the item. |
+| Fewer events than expected for an item | The source tool did not write that time, the reader skipped a value it could not parse (`TL_TIMES_SKIPPED` in the reports; `times_skipped` and examples in the run's `run_read` audit entry), the source tool skipped a link or special file in its input (`TL_INPUT_SKIPPED`), the window or cap left it out, or the run is excluded. Check the source tool's report for the item. |
 | Events carry `registry_match: differs` | The analysis run examined a copy that did not match the registry (its own report has `EVIDENCE_HASH_MISMATCH_WITH_CASE`): those times describe another file. Find the right copy and re-run that tool. |
 | A run is excluded `unreadable` with a path outside the case | A recorded output path is not a plain relative path, or a symbolic link or junction in the run folder leads out of the case folder: the build refuses to follow it. Investigate how the case folder was assembled. |
 | `warning: timestamp pending (…)` | See [Timestamps](#6-timestamps). |

@@ -149,9 +149,9 @@ Cada señal, su severidad y su texto: [docs/reports.md](docs/reports.md#signals-
   de creación del sistema de archivos) no está en la cronología.
 - **Relojes y zonas.** Cada fuente depende del reloj y de la zona configurada en el dispositivo que la escribió. Las
   horas sin zona pueden estar desplazadas hasta 14 horas respecto de donde se sitúan; nunca se adivinan.
-- **Versiones de los lectores.** Cada lector admite las versiones de salida publicadas de su herramienta
-  (`rv-hashinv 0.4.x`–`0.7.x`, `rv-pdfauth 0.4.x`–`0.5.x`, `rv-imgauth 0.3.x`–`0.4.x`, `rv-rsmf 0.3.x`–`0.5.x`,
-  `rv-mailauth 0.2.x`–`0.4.x`, `rv-certcheck 0.2.x`–`0.3.x`, `rv-avauth 0.2.x`–`0.4.x`); las ejecuciones de otras
+- **Versiones de los lectores.** Cada lector admite estas versiones de salida de su herramienta
+  (`rv-hashinv 0.4.x`–`0.7.x`, `rv-pdfauth 0.4.x`–`0.6.x`, `rv-imgauth 0.3.x`–`0.5.x`, `rv-rsmf 0.3.x`–`0.5.x`,
+  `rv-mailauth 0.2.x`–`0.4.x`, `rv-certcheck 0.2.x`–`0.4.x`, `rv-avauth 0.2.x`–`0.4.x`); las ejecuciones de otras
   versiones se excluyen y se listan, nunca se adivinan.
 - **Análisis derivado.** La cronología es tan fiable como la validación propia de cada herramienta; vuelve a comprobar
   sus registros, no su análisis.
