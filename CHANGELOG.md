@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Entries are generated from
 [Conventional Commits](https://www.conventionalcommits.org/) by release-please and reviewed by a human.
 
+## [0.5.0](https://github.com/Panacota96/rv-timeline/compare/v0.4.5...v0.5.0) (2026-12-23)
+
+
+### Features
+
+* **gui:** add in-app "How to use" help (R-045) ([#36](https://github.com/Panacota96/rv-timeline/issues/36)) ([e997b3e](https://github.com/Panacota96/rv-timeline/commit/e997b3ecacc8af83ad9027ec7ef69a796c6837f3))
+
+
+### Bug Fixes
+
+* read the next pdfauth, imgauth and certcheck minors and show skipped links ([#42](https://github.com/Panacota96/rv-timeline/issues/42)) ([f8150a5](https://github.com/Panacota96/rv-timeline/commit/f8150a5dad4139b7d04d85ae54e209a55d10ccab))
+* **readers:** read runs of rv-hashinv 0.7 and the next minor releases ([#39](https://github.com/Panacota96/rv-timeline/issues/39)) ([f290f51](https://github.com/Panacota96/rv-timeline/commit/f290f51e4eb6180530f48a49ac954c549338ac53))
+* report dead workers and refuse drops during a run ([#41](https://github.com/Panacota96/rv-timeline/issues/41)) ([d4994cd](https://github.com/Panacota96/rv-timeline/commit/d4994cd1041f0d19748565cd40caabe5cb86bb72))
+
 ## [0.4.5](https://github.com/Panacota96/rv-timeline/compare/v0.4.4...v0.4.5) (2026-12-15)
 
 
