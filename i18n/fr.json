@@ -328,6 +328,7 @@
     "cancel": "Annuler",
     "drop_ignored_running": "Dépôt ignoré : une exécution est en cours.",
     "cancelling": "Annulation : fin de l'exécution en cours, puis écriture des rapports partiels…",
+    "closing": "Fermeture : la fenêtre se ferme quand le journal d'audit est complet…",
     "files": "fichiers",
     "elapsed": "Temps écoulé",
     "remaining": "Temps restant (estimation)",

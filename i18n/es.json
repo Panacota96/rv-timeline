@@ -328,6 +328,7 @@
     "cancel": "Cancelar",
     "drop_ignored_running": "Se ignoró lo que soltó porque hay una ejecución en curso.",
     "cancelling": "Cancelando: se termina la ejecución actual y se escriben informes parciales…",
+    "closing": "Cerrando: la ventana se cierra cuando el registro de auditoría esté completo…",
     "files": "archivos",
     "elapsed": "Tiempo transcurrido",
     "remaining": "Tiempo restante (estimado)",

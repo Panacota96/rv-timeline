@@ -884,7 +884,7 @@ impl GuiState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     fn actions(s: &GuiState) -> Vec<&str> {
