@@ -206,6 +206,17 @@ impl GuiState {
             "ui_case_dir_changed",
             json!({"path": if path.is_empty() { Value::Null } else { json!(path) }, "role": CaseRole::Analysis.name()}),
         );
+        // The previous case's run must never be shown under the new case.
+        self.phase = Phase::Idle;
+        self.progress = Progress::default();
+        self.current_item.clear();
+        self.warnings.clear();
+        self.outcome = None;
+        self.close_view();
+        self.view = None;
+        self.view_error = None;
+        self.filtered.clear();
+        self.review_error = None;
         self.refresh_case();
     }
 
@@ -1139,6 +1150,17 @@ mod tests {
         let review = std::fs::read_to_string(summary.log_dir.join("review.jsonl")).unwrap();
         assert!(review.contains("\"ui_timeline_viewed\"") && review.contains("timeline.jsonl"));
         assert!(s.review_error.is_none());
+        // Nothing of this case stays on screen when another one is chosen.
+        s.open_view_page();
+        s.selected_event = Some(0);
+        s.scroll_to = Some(0);
+        s.review_error = Some("from this case".into());
+        assert!(s.view_page && s.view.is_some() && s.outcome.is_some());
+        s.set_case_dir(&case.join("another").display().to_string());
+        assert!(!s.view_page && s.view.is_none() && s.filtered.is_empty());
+        assert!(s.selected_signal.is_none() && s.selected_event.is_none());
+        assert!(s.scroll_to.is_none() && s.review_error.is_none());
+        assert!(s.outcome.is_none() && s.phase == Phase::Idle);
         let _ = std::fs::remove_dir_all(&case);
     }
 

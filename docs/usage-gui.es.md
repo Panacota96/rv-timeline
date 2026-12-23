@@ -32,6 +32,8 @@ flowchart LR
     D --> T["texto al pasar el ratón y * en<br/>los campos obligatorios"]
 ```
 
+Durante una ejecución, la ventana ignora los archivos y carpetas que se suelten en ella y muestra un aviso. Si el proceso de trabajo se detiene de forma inesperada, la aplicación marca la ejecución como fallida. Su carpeta está incompleta.
+
 La ayuda se abre en la pantalla actual. Cambie entre creación y revisión en el panel. Las acciones de ayuda se registran en la auditoría de la próxima ejecución.
 
 ## Flujo de trabajo

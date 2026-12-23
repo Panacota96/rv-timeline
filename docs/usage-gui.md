@@ -29,6 +29,8 @@ flowchart LR
     D --> T["hover text and * on<br/>required fields"]
 ```
 
+While a run is in progress the window ignores dropped files and folders and displays a notice. If the worker stops unexpectedly, the app marks the run as failed. Its folder is incomplete.
+
 Help opens on the current screen. Switch between build and review in the panel. Help actions join the next build's audit log.
 
 ## Workflow

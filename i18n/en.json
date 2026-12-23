@@ -325,6 +325,7 @@
     "sign_pass": "Certificate password",
     "start": "Build the timeline",
     "cancel": "Cancel",
+    "drop_ignored_running": "Drop ignored because a run is in progress.",
     "cancelling": "Cancelling: finishing the current run, then writing partial reports…",
     "files": "files",
     "elapsed": "Elapsed",
@@ -337,6 +338,7 @@
     "findings": "findings",
     "open_report": "Open report",
     "open_logs": "Open log folder",
+    "worker_interrupted": "The worker stopped unexpectedly. The run folder is incomplete.",
     "warnings": "Warnings",
     "lang_all": "All three (EN + ES + FR)",
     "case_dir": "Case folder",
@@ -478,6 +480,7 @@
       "guide": "Full guide (English)",
       "guide_file": "quick-guide.md",
       "guide_open": "Open the guide",
+      "guide_launch_failed": "Could not launch the guide viewer.",
       "guide_missing": "Not found next to this program (portable copy or developer build): see docs/quick-guide.md in the release zip or the repository.",
       "escape": "Escape also closes this panel."
     },

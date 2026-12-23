@@ -32,6 +32,8 @@ flowchart LR
     D --> T["texte au survol et * sur<br/>les champs obligatoires"]
 ```
 
+Pendant une exécution, la fenêtre ignore les fichiers et dossiers déposés et affiche un avis. Si le traitement s'arrête de façon inattendue, l'application marque l'exécution comme échouée. Son dossier est incomplet.
+
 L'aide s'ouvre sur l'écran actuel. Passez de la création à l'examen dans le panneau. Les actions d'aide rejoignent le journal d'audit de la prochaine exécution.
 
 ## Déroulement
