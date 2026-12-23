@@ -264,7 +264,7 @@ entrada `timestamp_obtained` en `audit.jsonl`.
 
 **Cómo leer el resultado:** el código de salida 0 significa que el sello de tiempo se obtuvo y se registró. El código
 de salida 1 significa que no se pudo llegar a la autoridad; nada cambió, así que vuelva a intentarlo más tarde. El
-código de salida 3 significa que el log falta o está roto; no se agrega ningún sello de tiempo a un log roto. El sello
+código de salida 3 significa que el log falta o está roto; no se agrega ningún sello de tiempo a un log con la cadena rota. El sello
 de tiempo demuestra cuándo existía el log, no que las horas de la cronología sean ciertas.
 
 ## Otros comandos

@@ -266,7 +266,7 @@ journaux, et l'entrée `timestamp_obtained` dans `audit.jsonl`.
 
 **Comment lire le résultat :** le code de sortie 0 signifie que l'horodatage a été obtenu et journalisé. Le code de
 sortie 1 signifie que l'autorité n'a pas pu être jointe ; rien n'a changé, réessayez plus tard. Le code de sortie 3
-signifie que le journal manque ou est rompu ; aucun horodatage n'est ajouté à un journal rompu. L'horodatage prouve
+signifie que le journal manque ou est rompu ; aucun horodatage n'est ajouté à un journal dont la chaîne est rompue. L'horodatage prouve
 quand le journal existait, pas que les heures de la chronologie sont vraies.
 
 ## Autres commandes

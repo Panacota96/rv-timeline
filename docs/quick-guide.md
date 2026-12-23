@@ -249,7 +249,7 @@ the `timestamp_obtained` entry in `audit.jsonl`.
 
 **How to read the result:** exit code 0 means that the timestamp was obtained and logged. Exit code 1 means that the
 authority could not be reached; nothing changed, so try again later. Exit code 3 means that the log is missing or
-broken; no timestamp is added to a broken log. The timestamp proves when the log existed, not that the times in the
+broken; no timestamp is added to a log whose chain is broken. The timestamp proves when the log existed, not that the times in the
 timeline are true.
 
 ## Other commands

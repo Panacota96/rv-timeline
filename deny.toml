@@ -40,11 +40,13 @@ unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 
-# RustSec advisories. CI fails on any vulnerability, yanked crate or unmaintained crate not listed here; each
+# RustSec advisories. CI fails on any vulnerability, yanked crate, or unsound or unmaintained crate anywhere in the
+# dependency tree ("all": cargo-deny otherwise looks only at direct dependencies) that is not listed here; each
 # exception names the advisory, why it does not apply to how Rakvor uses the crate, and when it is revisited.
 [advisories]
 yanked = "deny"
-unmaintained = "workspace"
+unmaintained = "all"
+unsound = "all"
 ignore = [
     # Marvin (rsa 0.9 timing side channel). rsa 0.9 comes in through cms 0.2 (no stable cms on rsa 0.10 yet) and
     # signs report PDFs in trust.rs with the examiner's key. It is never used to decrypt; signing always goes
