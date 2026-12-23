@@ -45,7 +45,7 @@ pub struct ReadOutcome {
     pub skipped: u64,
     /// One line per skipped value (`file pointer: "value"`), capped at [`MAX_WARNINGS`].
     pub warnings: Vec<String>,
-    /// Input entries (links, junctions) the source run recorded as skipped: it did not examine what they point to.
+    /// Input entries (links, junctions, special files) the source run recorded as skipped, not examined.
     pub input_skipped: u64,
     /// Their paths, capped at [`MAX_WARNINGS`].
     pub input_skipped_paths: Vec<String>,

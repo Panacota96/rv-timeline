@@ -263,7 +263,7 @@ citation). `verify-log` and `verify-case` check it and print the number of revie
 Generated from `i18n/en.json` (the `limitations` section) and `report::TIMELINE_LIMITATIONS`. Three are printed
 first, and only when they apply: `TL_TIMES_SKIPPED` when a reader met time values it could not parse (`%{count}`,
 also `times_skipped` in `statistics.json` and per run in the audit entry `run_read`), `TL_INPUT_SKIPPED` when a
-source run recorded links it did not follow (`input_entries_skipped`, same places), and `TL_MAX_EVENTS` when
+source run recorded input entries it skipped (`input_entries_skipped`, same places), and `TL_MAX_EVENTS` when
 `--max-events` was reached. `%{skew_s}` is the build's `--clock-skew`.
 
 <!-- limitations:start (generated from i18n/en.json by src/core/tests/docs_catalogue.rs; do not edit by hand) -->
@@ -271,7 +271,7 @@ source run recorded links it did not follow (`input_entries_skipped`, same place
 | Code | Text (en.json) |
 | --- | --- |
 | `TL_TIMES_SKIPPED` | %{count} time values in the sources could not be read as a time (unknown or invalid format); they are not in the timeline, and the audit log lists them per run. |
-| `TL_INPUT_SKIPPED` | The source tools recorded %{count} skipped input entries (links or junctions they do not follow); what those entries point to was not examined through them, so times may be missing. The count adds up the runs, so one entry can count more than once; the audit log gives the paths per run. |
+| `TL_INPUT_SKIPPED` | The source tools recorded %{count} skipped input entries (links, junctions or special files); neither these entries nor what they point to was examined through them, so times may be missing. The count adds up the runs, so one entry can count more than once; the audit log gives the paths per run. |
 | `TL_MAX_EVENTS` | Reading stopped at the event limit (%{max_events}); later events are neither in the timeline nor in the signals. |
 | `TL_ZONE_UNKNOWN` | Times recorded without a time zone are placed as if they were UTC and shown as written; they are never converted, so their true instant may differ by up to 14 hours. |
 | `TL_CLOCK_SKEW` | Cross-source comparisons tolerate %{skew_s} s of difference; smaller disagreements between clocks are not reported. |

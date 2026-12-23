@@ -1452,7 +1452,7 @@ fn timeline_pipeline(
                     if !warnings.is_empty() {
                         d["times_skipped_examples"] = json!(warnings);
                     }
-                    // Links the source run did not follow: what they point to was not examined.
+                    // Links and special files the source run skipped: not examined.
                     d["input_entries_skipped"] = json!(input_skipped);
                     if !input_skipped_paths.is_empty() {
                         d["input_entries_skipped_examples"] = json!(input_skipped_paths);

@@ -96,7 +96,7 @@ pub struct TimelineInfo {
     /// Time values found in the sources that no parser understood (counted per run in the audit log, never
     /// placed on the timeline).
     pub times_skipped: u64,
-    /// Input entries (links) the source runs recorded as skipped, summed over the runs read.
+    /// Input entries (links, special files) the source runs recorded as skipped, summed over the runs read.
     pub input_entries_skipped: u64,
     pub by_tool: BTreeMap<String, u64>,
     pub by_kind: BTreeMap<String, u64>,
