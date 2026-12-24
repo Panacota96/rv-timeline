@@ -1,0 +1,25 @@
+name: Advisories
+
+# A new advisory or a yanked dependency turns this run red on main the day it is published, instead of blocking the
+# next pull request. GitHub emails the person who last edited the schedule below, and stops the schedule after 60 days
+# without activity in the repository: then run it by hand or re-enable it on the Actions page.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: RustSec advisories and yanked crates (exceptions in deny.toml)
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check advisories

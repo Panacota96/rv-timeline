@@ -223,7 +223,7 @@ EXAMPLES:
 EXIT CODES:
   0  Timestamp obtained and logged.
   1  The TSA could not be reached (nothing changed; try again).
-  3  The log is missing or broken: no timestamp is added.")]
+  3  The log is missing or its chain is broken: no timestamp is added.")]
     Timestamp {
         /// The run's log folder (or its audit.jsonl).
         ///
