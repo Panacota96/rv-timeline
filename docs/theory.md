@@ -266,22 +266,23 @@ skipped with reason `self`.
 | 6 | entry `audit_entries` of the audit log has hash `audit_head` (both from the case log's `run_finished`), and only `timestamp_*` entries follow it | `chain_broken` |
 | 7 | a reader exists for the tool | `unsupported_tool` |
 | 8 | the run's version has the reader's major.minor (a patch number is required) and equals the version its own `run_started` records | `unsupported_version` |
-| 9 | every output the audit log records with a digest and whose name ends in `.json`, `.csv` or `.jsonl` exists and matches **every** recorded digest (any of the six algorithms the run used) | `digest_mismatch` / `unreadable` |
+| 9 | every output the audit log records with a digest, the HTML and PDF reports included, exists and matches **every** recorded digest (any of the six algorithms the run used) | `digest_mismatch` / `unreadable` |
+| 10 | the rest of `verify-log`: every timestamp token verifies and the log is not cut ([forensic-audit.md](forensic-audit.md)). A run without a timestamp is accepted | `timestamp_invalid` / `chain_broken` |
 
 Each reader then reads only files the audit log records, and re-checks the digest of each file at the moment it
 reads it (`RunData::check_file`), so a file changed between verification and reading is caught too. A recorded
 output path is accepted only as a plain relative path (forward slashes; no `..`, root, drive, empty component or
 `:`), and the file, resolved, must stay inside the run folder: a symlink or junction leading out of the case is
 refused (`unreadable`). A reader error
-also excludes the run. HTML and PDF renderings are not read and not checked here; `verify-log` and `verify-case` re-hash them
-([forensic-audit.md](forensic-audit.md)).
+also excludes the run. HTML and PDF renderings are checked but never read for events. RV Report applies the same rules, except
+7 and 8: it quotes a tool or version that this table does not know.
 
 Supported versions (the reader table): rv-hashinv **0.4.x–0.7.x**, rv-pdfauth **0.4.x–0.6.x**, rv-imgauth **0.3.x–0.5.x**,
 rv-rsmf **0.3.x–0.5.x**, rv-mailauth **0.2.x–0.4.x**, rv-certcheck **0.2.x–0.4.x**, rv-avauth **0.2.x–0.4.x**. A new minor version of a tool is excluded
 (`unsupported_version`, low severity) until a reader is added for it ([development.md](development.md#adding-or-updating-a-reader)).
 
 What verification proves: the run's record is internally consistent, anchored in the case log, and its
-machine-readable outputs are the ones it recorded. What it does not prove: that the tool's analysis was right
+outputs are the ones it recorded. What it does not prove: that the tool's analysis was right
 (that rests on each tool's own validation), or that the run's whole record was not rewritten consistently by
 someone who could also rewrite the case log ([B11](#b11-the-case-folder-and-the-two-chains) and the RFC 3161 token
 limit that).
@@ -468,7 +469,7 @@ come last. Wording: [reports.md](reports.md#signals-catalogue).
 | `PDF_REVISION_BEFORE_PREVIOUS` | medium | Per PDF: each revision's time is its first `pdf.revision.signed`, else `pdf.info.modified`, else `pdf.info.saved`, else `pdf.xmp.saved` (the per-revision kinds the rv-pdfauth reader emits; revision number from the sub-item `r<n>` or `details.revision`). For consecutive timed revisions *a* < *b*: `end(b) + tol` (`+14 h`) earlier than *a*. |
 | `EVENT_IN_FUTURE` | medium | Per item and run: a value later than the reference of the run that read it + `tol` (`+14 h`). Reference: that run's `run.finished`, else its `run.started`, else the start encoded in its run id. Not checked: `run.*` events and kinds that legitimately lie ahead (`cert.not_after`, `crl.next_update`, `ocsp.next_update`). |
 | `CLOCK_SKEW_SUSPECTED`, basis `tools` | low | Per item: for kinds starting with `fs.`, `exif.`, `xmp.`, `pdf.info.`, `mail.date`, `cert.`, `tsa.` (same kind and sub-item = the same fact), the first explicit-zone value of each tool. For each pair of tools with **at least two** shared facts: every difference larger than `tol`, all of the same sign, spread (max − min) ≤ `tol` → a constant offset; `skew` = median. Zone-unknown values are not compared. |
-| `RUN_NOT_VERIFIED` | medium for `chain_broken`, `digest_mismatch`; low otherwise | One per excluded run, no item, params tool, version, run id, run folder, reason, detail. |
+| `RUN_NOT_VERIFIED` | medium for `chain_broken`, `digest_mismatch`, `timestamp_invalid`; low otherwise | One per excluded run, no item, params tool, version, run id, run folder, reason, detail. |
 | `ZONE_UNKNOWN_EVENTS` | info | One per case when at least one kept event has no zone; params count and tools. |
 
 Worked values from the sample case (`clock_skew_s` 300): `MAIL_DATE_AFTER_FIRST_HOP` on

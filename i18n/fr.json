@@ -238,6 +238,7 @@
     "chain_broken": "sa chaîne d'audit est rompue",
     "digest_mismatch": "un résultat diffère de l'empreinte de son journal d'audit",
     "not_finished": "l'exécution n'est pas terminée",
+    "timestamp_invalid": "un jeton d'horodatage ne se vérifie pas",
     "unsupported_tool": "aucun lecteur n'existe pour cet outil",
     "unsupported_version": "le lecteur ne prend pas en charge cette version de l'outil",
     "unreadable": "ses résultats n'ont pas pu être lus"

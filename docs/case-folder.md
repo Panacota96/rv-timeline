@@ -157,8 +157,8 @@ flowchart LR
     O -- yes --> OK["OK (exit 0)"]
 ```
 
-`rv-timeline build` checks the runs it reads separately (and only the machine-readable files a reader parses), so a
-run whose report renderings were deleted is still read, while `verify-case` reports each deleted file as missing.
+`rv-timeline build` applies the check of `verify-log` to every run it reads, like RV Report: a run with an output
+that was edited or deleted, a printed report included, is left out and named.
 The committed sample case ([examples/sample](../examples/sample/README.md)) keeps every output, so `verify-case`
 accepts it with every tool (`outputs: 844 verified of 844 recorded`); its tampered copy `digest-mismatch` is
 caught by both `verify-case` (exit 3) and the build (`digest_mismatch`).

@@ -26,13 +26,14 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
-const REASONS: [&str; 6] = [
+const REASONS: [&str; 7] = [
     "unreadable",
     "chain_broken",
     "not_finished",
     "unsupported_tool",
     "unsupported_version",
     "digest_mismatch",
+    "timestamp_invalid",
 ];
 /// Wall-clock budget of one mutation (discover + verify + read + engine), generous for slow CI runners.
 const BUDGET: Duration = Duration::from_secs(20);

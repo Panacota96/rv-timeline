@@ -4,13 +4,22 @@ The outputs are trimmed copies of what each tool writes (same file names, same J
 readers read plus a few neighbours); the audit logs and the case log follow the shared chain rule, so the folder
 verifies like a real one. Every name, address and value is invented (example.org / example.com domains).
 
-Run from this folder:  python make_case.py      (rewrites case/ from scratch; deterministic)
+Run from this folder:  python make_case.py      (rewrites case/ from scratch; needs pyhanko, like tests/fake_tsa.py)
+Everything is the same on every run except the timestamp tokens, which are signed with a new test key.
 """
 
+import datetime as dt
 import hashlib
 import json
 import shutil
 from pathlib import Path
+
+from asn1crypto import keys, tsp, x509
+from cryptography import x509 as cx
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+from pyhanko.sign.timestamps.dummy_client import DummyTimeStamper
 
 ROOT = Path(__file__).resolve().parent / "case"
 GENESIS = "0" * 64
@@ -30,6 +39,33 @@ def md5(b):
 
 def pretty(obj):
     return (json.dumps(obj, sort_keys=True, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+class TestTsa:
+    """Tokens of an invented time-stamping authority: its key lives only while this script runs."""
+
+    def __init__(self):
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        name = cx.Name([cx.NameAttribute(NameOID.COMMON_NAME, "Rakvor TEST TSA")])
+        cert = (cx.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+                .serial_number(1).not_valid_before(dt.datetime(2026, 1, 1)).not_valid_after(dt.datetime(2036, 1, 1))
+                .add_extension(cx.BasicConstraints(ca=False, path_length=None), critical=True)
+                .add_extension(cx.ExtendedKeyUsage([ExtendedKeyUsageOID.TIME_STAMPING]), critical=True)
+                .sign(key, hashes.SHA256()))
+        der = serialization.Encoding.DER
+        self.cert = x509.Certificate.load(cert.public_bytes(der))
+        self.key = keys.PrivateKeyInfo.load(key.private_bytes(
+            der, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+
+    def token(self, head, gen_time):
+        request = tsp.TimeStampReq({
+            "version": 1, "cert_req": True,
+            "message_imprint": {"hash_algorithm": {"algorithm": "sha256"}, "hashed_message": bytes.fromhex(head)}})
+        at = dt.datetime.fromisoformat(gen_time.replace("Z", "+00:00"))
+        return DummyTimeStamper(self.cert, self.key, fixed_dt=at).request_tsa_response(request).dump()
+
+
+TSA = TestTsa()
 
 
 class Chain:
@@ -127,16 +163,20 @@ class Run:
     def reports(self, index, folder, technical, ts):
         data = pretty(technical)
         h = self.file(f"reports/items/{folder}/technical.json", data)
-        self.audit.add("item_reports_written", ts, {"folder": f"items/{folder}", "files": {"technical.json": h}},
+        page = self.file(f"reports/items/{folder}/technical.en.html", b"<!doctype html><title>Test report</title>\n")
+        self.audit.add("item_reports_written", ts, {"folder": f"items/{folder}",
+                                                    "files": {"technical.json": h, "technical.en.html": page}},
                        item=EVIDENCE[index][1])
 
     def finish(self, ts, status="completed", case_log=True):
         self.audit.add("run_finished", ts, {"cancelled": status == "cancelled", "items": 1, "errors": 0})
         n, head = len(self.audit.entries), self.audit.head
-        self.audit.add("timestamp_obtained", ts, {"covers_seq": n, "file": f"timestamp-{n:05d}.tsr",
-                                                  "gen_time": ts[:19] + "Z", "head": head,
-                                                  "token_sha256": "c0" * 32, "tsa": "http://tsa.example.org"},
-                       item=f"timestamp-{n:05d}.tsr")
+        token = TSA.token(head, ts[:19] + "Z")
+        details = {"covers_seq": n, "file": f"timestamp-{n:05d}.tsr", "gen_time": ts[:19] + "Z", "head": head,
+                   "token_sha256": sha256(token), "tsa": "http://tsa.example.org"}
+        self.file(f"logs/timestamp-{n:05d}.tsr", token)
+        self.file(f"logs/timestamp-{n:05d}.json", pretty(details))
+        self.audit.add("timestamp_obtained", ts, details, item=f"timestamp-{n:05d}.tsr")
         self.audit.write()
         if case_log:
             CASE_LOG.add("run_finished", ts, {"audit_entries": n, "audit_head": head, "run_dir": self.run_dir,

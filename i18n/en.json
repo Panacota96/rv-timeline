@@ -238,6 +238,7 @@
     "chain_broken": "its audit chain is broken",
     "digest_mismatch": "an output differs from the digest in its audit log",
     "not_finished": "the run did not finish",
+    "timestamp_invalid": "a timestamp token does not verify",
     "unsupported_tool": "no reader exists for this tool",
     "unsupported_version": "the reader does not support this tool version",
     "unreadable": "its outputs could not be read"

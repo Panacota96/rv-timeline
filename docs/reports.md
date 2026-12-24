@@ -106,7 +106,7 @@ than the tolerance before the relay that handed it the message). The second has 
 | `EVENT_IN_FUTURE` | Medium | Time later than the run that read it | %{count} time(s) (first: %{time}, %{kind}) are up to %{delta} later than the run %{run_id} that recorded them (reference: %{reference}). | It does not prove manipulation: a device clock set ahead, a wrong zone or a planned date written in the file produce the same result. |
 | `CLOCK_SKEW_SUSPECTED` (basis `tools`) | Low | Possible clock offset between sources | For this item, %{tool_b} reports %{pairs} shared times about %{skew} (%{skew_s} s) apart from %{tool_a}, always in the same direction. | It does not tell which source is right, nor that either was altered: different zones, a copy made on another machine or a reader's interpretation can cause a constant offset. |
 | `CLOCK_SKEW_SUSPECTED` (basis `received_hops`) | Low | Relay clocks disagree within one message | In message %{message}, Received hop %{hop} (%{host}) is stamped %{skew} (%{skew_s} s) before hop %{previous_hop} (%{previous_host}), which handed the message to it, beyond the %{tolerance_s} s tolerance. | It does not prove the headers were forged: a relay whose clock or time zone is wrong gives the same result. Compare with the other hops and the authentication results. |
-| `RUN_NOT_VERIFIED` | Medium (chain_broken, digest_mismatch); Low (other reasons) | Tool run left out of the timeline | The run %{run_id} of %{tool} %{version} (%{run_dir}) was not used: %{reason_text}. %{detail} | It does not prove the run's outputs were altered: the run may not have finished, or this version may not read that tool version. Its events are missing, so the timeline is incomplete for it. |
+| `RUN_NOT_VERIFIED` | Medium (chain_broken, digest_mismatch, timestamp_invalid); Low (other reasons) | Tool run left out of the timeline | The run %{run_id} of %{tool} %{version} (%{run_dir}) was not used: %{reason_text}. %{detail} | It does not prove the run's outputs were altered: the run may not have finished, or this version may not read that tool version. Its events are missing, so the timeline is incomplete for it. |
 | `ZONE_UNKNOWN_EVENTS` | Informational | Times without a time zone | %{count} time(s), from %{tools}, carry no time zone. They are placed as if written in UTC and shown as written, never converted. | It does not mean these times are wrong; their true instant may differ by up to 14 hours from where they are placed. |
 
 <!-- signals-catalogue:end -->
@@ -117,6 +117,7 @@ than the tolerance before the relay that handed it the message). The second has 
 | --- | --- | --- |
 | `chain_broken` | its audit chain is broken | Medium |
 | `digest_mismatch` | an output differs from the digest in its audit log | Medium |
+| `timestamp_invalid` | a timestamp token does not verify | Medium |
 | `not_finished` | the run did not finish | Low |
 | `unsupported_tool` | no reader exists for this tool | Low |
 | `unsupported_version` | the reader does not support this tool version | Low |

@@ -204,7 +204,7 @@ explanations it lists ([reports.md](reports.md#signals-catalogue)) against what 
 | `PDF_REVISION_BEFORE_PREVIOUS` | rv-pdfauth's revision report (what changed in that revision), any signature's CMS signing time and RFC 3161 token. |
 | `EVENT_IN_FUTURE` | The device clock (other files from it), planned dates (contracts, events), the zone. |
 | `CLOCK_SKEW_SUSPECTED` | Whether the offset matches a zone difference (3 600 s multiples) or a known clock error; it often explains other signals on the same item. |
-| `RUN_NOT_VERIFIED` | The reason: `not_finished` (re-run the tool), `unsupported_version` (use a supported version), `chain_broken` / `digest_mismatch` (investigate; never repair a log by hand). |
+| `RUN_NOT_VERIFIED` | The reason: `not_finished` (re-run the tool), `unsupported_version` (use a supported version), `chain_broken` / `digest_mismatch` / `timestamp_invalid` (investigate; never repair a log by hand). |
 | `ZONE_UNKNOWN_EVENTS` | Which sources (`tools`); establish their zone from collection notes before relying on their order. |
 
 ## 5. Narrowing a build

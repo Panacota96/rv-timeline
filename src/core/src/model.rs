@@ -177,7 +177,7 @@ pub enum RunStatus {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct Exclusion {
-    /// `chain_broken`, `digest_mismatch`, `not_finished`, `unsupported_tool`, `unsupported_version`, `unreadable`
+    /// `chain_broken`, `digest_mismatch`, `timestamp_invalid`, `not_finished`, `unsupported_tool`, `unsupported_version`, `unreadable`
     pub reason: String,
     #[serde(default)]
     pub detail: String,

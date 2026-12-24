@@ -192,6 +192,43 @@ fn edited_output_is_a_digest_mismatch() {
     );
 }
 
+/// The rule of RV Report: a run whose printed report was edited or deleted is not a source either.
+#[test]
+fn an_edited_or_missing_report_excludes_the_run() {
+    let (_d, case) = tmp_case();
+    let dir = "runs/rv-pdfauth/20261111T110000Z-cccccc";
+    let log = std::fs::read_to_string(case.join(dir).join("logs/audit.jsonl")).unwrap();
+    let html = walkdir::WalkDir::new(case.join(dir).join("reports"))
+        .into_iter()
+        .map(|e| e.unwrap().into_path())
+        .find(|p| {
+            let name = p.file_name().unwrap().to_string_lossy();
+            name.ends_with(".html") && log.contains(name.as_ref())
+        })
+        .expect("a recorded HTML report");
+    let original = std::fs::read(&html).unwrap();
+    std::fs::write(&html, "edited").unwrap();
+    let reason = || {
+        verify_run(&case, run(&case, dir))
+            .exclusion
+            .map(|e| e.reason)
+    };
+    assert_eq!(reason().as_deref(), Some("digest_mismatch"));
+    std::fs::remove_file(&html).unwrap();
+    assert_eq!(reason().as_deref(), Some("digest_mismatch"));
+    std::fs::write(&html, original).unwrap();
+    assert_eq!(reason(), None);
+
+    // The same for an altered timestamp token; a run without a timestamp is a source (see the engine's tests).
+    let token = std::fs::read_dir(case.join(dir).join("logs"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| p.extension().is_some_and(|x| x == "tsr"))
+        .expect("a token");
+    std::fs::write(&token, "altered").unwrap();
+    assert_eq!(reason().as_deref(), Some("timestamp_invalid"));
+}
+
 #[test]
 fn edited_audit_line_breaks_the_chain() {
     let (_d, case) = tmp_case();

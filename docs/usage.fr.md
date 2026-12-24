@@ -214,7 +214,7 @@ appareils.
 | `PDF_REVISION_BEFORE_PREVIOUS` | Le rapport des révisions de rv-pdfauth (ce qui a changé dans cette révision), l'heure de signature CMS de toute signature et le jeton RFC 3161. |
 | `EVENT_IN_FUTURE` | L'horloge de l'appareil (ses autres fichiers), des dates prévues (contrats, événements), le fuseau. |
 | `CLOCK_SKEW_SUSPECTED` | Si le décalage correspond à une différence de fuseaux (multiples de 3 600 s) ou à une erreur d'horloge connue ; il explique souvent d'autres signaux sur le même élément. |
-| `RUN_NOT_VERIFIED` | La raison : `not_finished` (relancez l'outil), `unsupported_version` (utilisez une version prise en charge), `chain_broken` / `digest_mismatch` (enquêtez ; ne réparez jamais un journal à la main). |
+| `RUN_NOT_VERIFIED` | La raison : `not_finished` (relancez l'outil), `unsupported_version` (utilisez une version prise en charge), `chain_broken` / `digest_mismatch` / `timestamp_invalid` (enquêtez ; ne réparez jamais un journal à la main). |
 | `ZONE_UNKNOWN_EVENTS` | Quelles sources (`tools`) ; établissez leur fuseau d'après les notes de collecte avant de vous fier à leur ordre. |
 
 ## 5. Restreindre une construction

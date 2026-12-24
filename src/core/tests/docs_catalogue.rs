@@ -33,7 +33,7 @@ const SEVERITIES: [(&str, &str); 9] = [
     (HOPS_VARIANT, "Low"),
     (
         "RUN_NOT_VERIFIED",
-        "Medium (chain_broken, digest_mismatch); Low (other reasons)",
+        "Medium (chain_broken, digest_mismatch, timestamp_invalid); Low (other reasons)",
     ),
     ("ZONE_UNKNOWN_EVENTS", "Informational"),
 ];

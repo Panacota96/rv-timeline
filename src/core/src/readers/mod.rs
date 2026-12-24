@@ -6,12 +6,12 @@
 //! case.json + case-log.jsonl ──► discover_runs ──► RunRef × n (announced runs, then unannounced folders)
 //! RunRef ──► verify_run:  run_dir safe & readable ─► audit chain (canonical JSON, prev/entry hash, seq)
 //!                         ─► run_finished (audit, case log: completed) ─► case-log chain + audit head anchored
-//!                         ─► reader exists / version supported ─► every recorded .json/.csv/.jsonl digest
+//!                         ─► reader exists / version supported ─► every recorded digest, timestamp tokens
 //! verified RunRef ──► reader (only files the audit log lists, digest re-checked) ──► TimeEvent × n
 //! ```
 //!
 //! Exclusion reasons: `unreadable`, `chain_broken`, `not_finished`, `unsupported_tool`, `unsupported_version`,
-//! `digest_mismatch` (i18n `exclusion.<reason>`).
+//! `digest_mismatch`, `timestamp_invalid` (i18n `exclusion.<reason>`).
 
 pub mod avauth;
 pub mod certcheck;
@@ -457,6 +457,24 @@ fn check_run(case_dir: &Path, run: &RunRef) -> Result<(), ReadError> {
         if [".json", ".csv", ".jsonl"].iter().any(|x| rel.ends_with(x)) {
             data.check_file(rel)?;
         }
+    }
+    // The suite's full verify-log, the rule RV Report applies too: every recorded output, reports included, and the
+    // timestamp tokens. A run that RV Report would leave out is not a source here either.
+    let v = crate::verify::verify_log(&data.dir.join("logs").join("audit.jsonl"))
+        .map_err(|e| err("unreadable", e))?;
+    let outputs = v.outputs.unwrap_or_default();
+    if !outputs.problems.is_empty() {
+        let named: Vec<String> = outputs.problems.iter().map(ToString::to_string).collect();
+        return Err(err("digest_mismatch", named.join("; ")));
+    }
+    if !v.problems.is_empty() {
+        let joined = v.problems.join("; ");
+        let reason = if joined.contains("timestamp") || joined.contains("token") {
+            "timestamp_invalid"
+        } else {
+            "chain_broken"
+        };
+        return Err(err(reason, joined));
     }
     Ok(())
 }

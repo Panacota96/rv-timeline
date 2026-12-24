@@ -212,7 +212,7 @@ los dispositivos.
 | `PDF_REVISION_BEFORE_PREVIOUS` | El informe de revisiones de rv-pdfauth (qué cambió en esa revisión), la hora de firma CMS de cualquier firma y el token RFC 3161. |
 | `EVENT_IN_FUTURE` | El reloj del dispositivo (otros archivos suyos), fechas previstas (contratos, eventos), la zona. |
 | `CLOCK_SKEW_SUSPECTED` | Si el desfase coincide con una diferencia de zonas (múltiplos de 3 600 s) o con un error de reloj conocido; a menudo explica otras señales del mismo elemento. |
-| `RUN_NOT_VERIFIED` | El motivo: `not_finished` (vuelva a ejecutar la herramienta), `unsupported_version` (use una versión admitida), `chain_broken` / `digest_mismatch` (investigue; nunca repare un log a mano). |
+| `RUN_NOT_VERIFIED` | El motivo: `not_finished` (vuelva a ejecutar la herramienta), `unsupported_version` (use una versión admitida), `chain_broken` / `digest_mismatch` / `timestamp_invalid` (investigue; nunca repare un log a mano). |
 | `ZONE_UNKNOWN_EVENTS` | Qué fuentes (`tools`); establezca su zona a partir de las notas de recogida antes de confiar en su orden. |
 
 ## 5. Acotar una construcción
