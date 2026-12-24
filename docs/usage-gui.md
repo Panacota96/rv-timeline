@@ -58,7 +58,7 @@ flowchart TD
 | **2. Timeline** | *Display zone* (UTC, America/Bogota, Europe/Paris, or a typed fixed offset such as `-05:00`); *Tools read* (one tick per tool; at least one stays ticked; all ticked = every supported tool); *From / To (UTC)* (`YYYY-MM-DD [HH:MM:SS]`, an RFC 3339 time with an offset also works; a date alone covers the whole day); *Clock skew tolerated (s)* (0 to 604 800); *Maximum events*; *Write timeline.jsonl (Timesketch import)*. |
 | **3. Reports** | Report language (English, Español, Français, or all three) and examiner name (defaults to your Windows user). Hashes of the build's own files: SHA-256. |
 | **4. Trust** | *Custody form* is set by the case folder (shown, not editable); *Trusted timestamp* (on by default; TSA address editable); *Signing certificate* (`.p12`/`.pfx`) and its password (kept in memory only, never logged) so every PDF is signed. |
-| **Build the timeline / Cancel** | Enabled once a case folder is chosen and every setting is valid. During a build the settings are locked and the button becomes *Cancel*. |
+| **Build the timeline / Cancel** | Enabled once a case folder is chosen and every setting is valid. During a build the settings are locked and the button becomes *Cancel*. Closing the window during a run also cancels it: the window stays until the partial reports and the audit log are complete (a pending timestamp request can take up to 15 seconds, and a file on a storage device that does not answer, longer). If the run itself fails or the case log cannot be completed, the error is shown and you close the window again. |
 | **Progress** | Bar by runs examined (`7 / 8 runs`), elapsed time and estimated time remaining. |
 | **Results** | Counts (items, signals high / medium / low / info), **Open report** (statistics page in the report language), **Open log folder**, the **Runs considered** table (tool, version, run, status *Verified* / *Excluded* / *not read*, events, reason) and the **Signals**, each with what it shows and what it does not prove. **Open the timeline view** opens the viewer. |
 
@@ -132,6 +132,7 @@ Your choices are part of the evidence record. Before the build starts, the GUI w
 | Trust settings | `ui_timestamp_changed`, `ui_signing_certificate_changed` (path only, never the password) |
 | Press *Build the timeline* | `ui_start_clicked` (final settings) |
 | Press *Cancel* | `run_cancelled` |
+| Close the window during a run | `run_cancelled` if files were still being processed, then `run_finished` |
 | Open the timeline view | `ui_timeline_viewed` or `ui_timeline_refused` in `review.jsonl` |
 | Filters, zone toggle, signal, event | `ui_timeline_filter_changed`, `ui_timeline_zone_toggled`, `ui_signal_selected`, `ui_event_viewed` (with the event's citation) in `review.jsonl` |
 

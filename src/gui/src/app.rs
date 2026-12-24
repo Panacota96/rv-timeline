@@ -11,6 +11,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 // Rakvor palette
@@ -39,7 +40,13 @@ pub struct HashInvApp {
     rx: Option<Receiver<Msg>>,
     /// `RunFinished`, held back until the worker's result arrives: the window stays locked until then.
     final_event: Option<Event>,
+    /// The thread of the last run. The process must not end before it: the core would leave the audit log open.
+    worker: Option<JoinHandle<()>>,
     cancel: Arc<AtomicBool>,
+    /// The user closed the window during a run: it goes away once the result has arrived.
+    closing: bool,
+    /// The core reported an error of the run itself (not of an item): it is in no report, only in the window.
+    run_error: bool,
     started: Option<Instant>,
     notice: Option<String>,
     themed: bool,
@@ -122,7 +129,10 @@ impl HashInvApp {
             state,
             rx: None,
             final_event: None,
+            worker: None,
             cancel: Arc::new(AtomicBool::new(false)),
+            closing: false,
+            run_error: false,
             started: None,
             notice: None,
             themed: false,
@@ -182,12 +192,13 @@ impl HashInvApp {
         self.notice = None;
         self.state.start();
         self.cancel.store(false, Ordering::SeqCst);
+        self.run_error = false;
         self.started = Some(Instant::now());
         let (tx, rx) = channel();
         self.rx = Some(rx);
         let cancel = self.cancel.clone();
         let repaint = ctx.clone();
-        std::thread::spawn(move || {
+        self.worker = Some(std::thread::spawn(move || {
             let tx2 = tx.clone();
             let r2 = repaint.clone();
             let mut sink = move |e: &Event| {
@@ -197,7 +208,41 @@ impl HashInvApp {
             let result = rv_timeline_core::run::run_timeline(&cfg, &opts, &mut sink, &cancel);
             let _ = tx.send(Msg::Done(result));
             repaint.request_repaint();
-        });
+        }));
+    }
+
+    /// Closing the window during a run cancels it, and the window stays until the result has arrived, so the core
+    /// ends the audit log. That can take a while (partial reports, a timestamp request of up to 15 s, the case
+    /// lock), so the window keeps drawing instead of blocking. A failure is shown instead of closing; the next close
+    /// goes through.
+    fn handle_close(&mut self, ctx: &egui::Context) {
+        if self.rx.is_some() && ctx.input(|i| i.viewport().close_requested()) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.cancel.store(true, Ordering::SeqCst);
+            self.closing = true;
+            self.notice = Some(self.state.tr("closing"));
+        }
+        if !self.closing {
+            return;
+        }
+        self.drain();
+        if self.rx.is_some() {
+            ctx.request_repaint_after(Duration::from_millis(100));
+            return;
+        }
+        self.closing = false;
+        self.notice = None;
+        // `view_error`: the results of this run were refused when they were read back.
+        if self.run_error
+            || self.state.view_error.is_some()
+            || matches!(self.state.phase, Phase::Failed(_))
+        {
+            // It may have been closed from the taskbar while minimized.
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        } else {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
     }
 
     fn drain(&mut self) {
@@ -225,6 +270,7 @@ impl HashInvApp {
             match m {
                 Msg::Event(e @ Event::RunFinished { .. }) => self.final_event = Some(e),
                 Msg::Event(e) => {
+                    self.run_error |= matches!(&e, Event::Error { path: None, .. });
                     if let Event::Timestamp { status, reason, .. } = &e
                         && status != "ok"
                     {
@@ -1537,8 +1583,22 @@ fn open_path(p: &Path) {
 }
 
 impl eframe::App for HashInvApp {
+    /// Also called while the window is minimized, when `ui` is not.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.handle_close(ctx);
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.draw(ui);
+    }
+
+    /// The last barrier, for every exit that does not wait in `handle_close` (e.g. a graphics error).
+    fn on_exit(&mut self) {
+        self.cancel.store(true, Ordering::SeqCst);
+        if let Some(worker) = self.worker.take() {
+            // There is no window left to show a panic; the audit log without `run_finished` is what tells it.
+            let _ = worker.join();
+        }
     }
 }
 
@@ -1701,6 +1761,285 @@ mod tests {
         app.drain();
         assert!(app.rx.is_none());
         assert!(!matches!(app.state.phase, Phase::Failed(_)));
+    }
+
+    /// Set in the child process of the two tests below: the folder it works in.
+    const CLOSE_CHILD: &str = "RV_TEST_CLOSE_CHILD";
+
+    /// What eframe does when the window goes away: `on_exit`, then the process ends with whatever is still running.
+    fn close_the_process(mut app: HashInvApp) -> ! {
+        eframe::App::on_exit(&mut app);
+        std::process::exit(0)
+    }
+
+    fn started_app(dir: &Path, tsa: Option<&str>) -> HashInvApp {
+        // A child that hangs must fail its test, not block it.
+        std::thread::spawn(|| {
+            std::thread::sleep(Duration::from_secs(120));
+            eprintln!("the child process took too long");
+            std::process::exit(2);
+        });
+        let mut app = HashInvApp::new();
+        app.state.set_case_dir(&dir.display().to_string());
+        app.state.timestamp = tsa.is_some();
+        app.state.tsa_url = tsa.unwrap_or_default().into();
+        app.start(&egui::Context::default());
+        assert!(app.state.is_running(), "{:?}", app.notice);
+        app
+    }
+
+    /// Runs `test` again in a process of its own, which must close itself, and returns the actions in its audit log.
+    fn audit_after_close(test: &str) -> Vec<String> {
+        let dir = tempfile::tempdir().unwrap();
+        let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sample/case");
+        crate::state::tests::copy_dir(&sample, dir.path());
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", &format!("app::tests::{test}"), "--nocapture"])
+            .env(CLOSE_CHILD, dir.path())
+            .env("NO_PROXY", "127.0.0.1")
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        let run = std::fs::read_dir(dir.path().join("runs/rv-timeline"))
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap();
+        let audit = run.path().join("logs/audit.jsonl");
+        rv_timeline_core::audit::verify(&audit).unwrap();
+        std::fs::read_to_string(audit)
+            .unwrap()
+            .lines()
+            .map(|l| {
+                let entry: serde_json::Value = serde_json::from_str(l).unwrap();
+                entry["action"].as_str().unwrap().to_string()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn closing_during_a_run_still_ends_the_audit_log() {
+        if let Some(dir) = std::env::var_os(CLOSE_CHILD) {
+            // At once: the sample case is read in a moment.
+            close_the_process(started_app(Path::new(&dir), None));
+        }
+        let log = audit_after_close("closing_during_a_run_still_ends_the_audit_log");
+        assert!(log.iter().any(|a| a == "run_cancelled"), "{log:?}");
+        assert_eq!(log.last().unwrap(), "run_finished", "{log:?}");
+    }
+
+    #[test]
+    fn closing_during_the_timestamp_request_still_ends_the_audit_log() {
+        if let Some(dir) = std::env::var_os(CLOSE_CHILD) {
+            let tsa = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://{}", tsa.local_addr().unwrap());
+            let app = started_app(Path::new(&dir), Some(&url));
+            let (request, _) = tsa.accept().unwrap();
+            // The authority does not answer for a while, then drops the connection.
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(1));
+                drop(request);
+            });
+            close_the_process(app);
+        }
+        let log =
+            audit_after_close("closing_during_the_timestamp_request_still_ends_the_audit_log");
+        assert!(log.iter().any(|a| a == "timestamp_pending"), "{log:?}");
+        assert_eq!(log.last().unwrap(), "run_finished", "{log:?}");
+    }
+
+    /// An app whose run is `work`, which gets the cancel flag and the channel to the window.
+    fn app_running(
+        work: impl FnOnce(&AtomicBool, &std::sync::mpsc::Sender<Msg>) + Send + 'static,
+    ) -> HashInvApp {
+        let mut app = HashInvApp::new();
+        app.state.start();
+        let (tx, rx) = channel();
+        app.rx = Some(rx);
+        let cancel = app.cancel.clone();
+        app.worker = Some(std::thread::spawn(move || work(&cancel, &tx)));
+        app
+    }
+
+    /// One pass of the window as eframe runs it (only the logic while minimized) and what it asked eframe to do.
+    fn commands(
+        app: &mut HashInvApp,
+        ctx: &egui::Context,
+        close: bool,
+        minimized: bool,
+    ) -> Vec<egui::ViewportCommand> {
+        let mut frame = eframe::Frame::_new_kittest();
+        let mut raw = egui::RawInput::default();
+        if close {
+            let root = raw.viewports.entry(egui::ViewportId::ROOT).or_default();
+            root.events.push(egui::ViewportEvent::Close);
+        }
+        if minimized {
+            let mut out = ctx.run_logic(&raw, |ctx| eframe::App::logic(app, ctx, &mut frame));
+            out.viewport_commands.remove(&egui::ViewportId::ROOT)
+        } else {
+            let mut out = ctx.run_ui(raw, |ui| {
+                eframe::App::logic(app, ui.ctx(), &mut frame);
+                eframe::App::ui(app, ui, &mut frame);
+            });
+            out.textures_delta.clear();
+            out.viewport_output
+                .remove(&egui::ViewportId::ROOT)
+                .map(|v| v.commands)
+        }
+        .unwrap_or_default()
+    }
+
+    /// The same, as (stay open, close).
+    fn pass(
+        app: &mut HashInvApp,
+        ctx: &egui::Context,
+        close: bool,
+        minimized: bool,
+    ) -> (bool, bool) {
+        let commands = commands(app, ctx, close, minimized);
+        (
+            commands.contains(&egui::ViewportCommand::CancelClose),
+            commands.contains(&egui::ViewportCommand::Close),
+        )
+    }
+
+    fn wait_for_worker(app: &HashInvApp) {
+        let limit = Instant::now() + Duration::from_secs(20);
+        while app.worker.as_ref().is_some_and(|w| !w.is_finished()) {
+            assert!(Instant::now() < limit, "the worker never ended");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    #[test]
+    fn the_window_stays_until_the_cancelled_run_has_ended() {
+        for minimized in [false, true] {
+            let ctx = egui::Context::default();
+            let (finish, wait) = channel::<()>();
+            let mut app = app_running(move |cancel, tx| {
+                wait.recv_timeout(Duration::from_secs(20)).unwrap();
+                assert!(cancel.load(Ordering::SeqCst));
+                tx.send(Msg::Done(Ok(RunSummary::default()))).unwrap();
+            });
+            assert_eq!(pass(&mut app, &ctx, false, minimized), (false, false));
+            assert!(!app.cancel.load(Ordering::SeqCst));
+            // Every close request is held while the worker is busy, and the window keeps running.
+            assert_eq!(pass(&mut app, &ctx, true, minimized), (true, false));
+            assert!(app.cancel.load(Ordering::SeqCst));
+            assert_eq!(app.notice, Some(app.state.tr("closing")));
+            assert_eq!(pass(&mut app, &ctx, true, minimized), (true, false));
+            assert_eq!(pass(&mut app, &ctx, false, minimized), (false, false));
+            assert!(ctx.has_requested_repaint(), "nothing would wake the window");
+            finish.send(()).unwrap();
+            wait_for_worker(&app);
+            assert_eq!(pass(&mut app, &ctx, false, minimized), (false, true));
+            assert_eq!(pass(&mut app, &ctx, true, minimized), (false, false));
+        }
+    }
+
+    #[test]
+    fn a_problem_while_closing_is_shown_before_the_window_goes() {
+        #[derive(Clone, Copy, PartialEq)]
+        enum Problem {
+            Failed,
+            Panicked,
+            CaseLog,
+            Refused,
+        }
+        for problem in [
+            Problem::Failed,
+            Problem::Panicked,
+            Problem::CaseLog,
+            Problem::Refused,
+        ] {
+            let ctx = egui::Context::default();
+            let (finish, wait) = channel::<()>();
+            let mut app = app_running(move |_, tx| {
+                wait.recv_timeout(Duration::from_secs(20)).unwrap();
+                assert!(problem != Problem::Panicked, "expected by this test");
+                let result = if problem == Problem::CaseLog {
+                    tx.send(Msg::Event(Event::Error {
+                        path: None,
+                        message: "case log: run_finished not recorded".into(),
+                    }))
+                    .unwrap();
+                    Ok(RunSummary::default())
+                } else if problem == Problem::Refused {
+                    tx.send(Msg::Event(Event::RunFinished {
+                        items: 0,
+                        bytes: 0,
+                        errors: 0,
+                        elapsed_ms: 1,
+                        high: 0,
+                        medium: 0,
+                        low: 0,
+                        info: 0,
+                        report_dir: "no-such-run/reports".into(),
+                        log_dir: "no-such-run/logs".into(),
+                        cancelled: true,
+                    }))
+                    .unwrap();
+                    Ok(RunSummary::default())
+                } else {
+                    Err("disk full".into())
+                };
+                tx.send(Msg::Done(result)).unwrap();
+            });
+            assert_eq!(pass(&mut app, &ctx, true, false), (true, false));
+            finish.send(()).unwrap();
+            wait_for_worker(&app);
+            // Closed from the taskbar while minimized: the window comes back to show the problem.
+            let asked = commands(&mut app, &ctx, false, true);
+            assert!(asked.contains(&egui::ViewportCommand::Minimized(false)));
+            assert!(!asked.contains(&egui::ViewportCommand::Close));
+            assert_eq!(app.notice, None);
+            match problem {
+                Problem::Failed => assert_eq!(app.state.phase, Phase::Failed("disk full".into())),
+                Problem::Panicked => assert_eq!(
+                    app.state.phase,
+                    Phase::Failed(app.state.tr("worker_interrupted"))
+                ),
+                Problem::CaseLog => assert!(app.state.warnings[0].contains("case log")),
+                Problem::Refused => assert!(app.state.view_error.is_some()),
+            }
+            // Nothing is left to wait for: the next close goes through.
+            assert_eq!(pass(&mut app, &ctx, true, false), (false, false));
+        }
+    }
+
+    #[test]
+    fn the_partial_results_of_a_real_build_do_not_hold_the_window() {
+        let dir = tempfile::tempdir().unwrap();
+        let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sample/case");
+        crate::state::tests::copy_dir(&sample, dir.path());
+        let ctx = egui::Context::default();
+        let mut app = HashInvApp::new();
+        app.state.set_case_dir(&dir.path().display().to_string());
+        app.state.timestamp = false;
+        app.start(&ctx);
+        assert_eq!(pass(&mut app, &ctx, true, true), (true, false));
+        wait_for_worker(&app);
+        let closed = pass(&mut app, &ctx, false, true);
+        assert_eq!(closed, (false, true), "{:?}", app.state.view_error);
+    }
+
+    #[test]
+    fn a_run_that_ended_before_does_not_hold_the_window() {
+        for failed in [false, true] {
+            let ctx = egui::Context::default();
+            let mut app = app_running(move |_, tx| {
+                let result = if failed {
+                    Err("disk full".into())
+                } else {
+                    Ok(RunSummary::default())
+                };
+                tx.send(Msg::Done(result)).unwrap();
+            });
+            wait_for_worker(&app);
+            assert_eq!(pass(&mut app, &ctx, false, false), (false, false));
+            assert_eq!(pass(&mut app, &ctx, true, false), (false, false));
+        }
     }
 
     fn launch(args: &[&str]) -> HashInvApp {

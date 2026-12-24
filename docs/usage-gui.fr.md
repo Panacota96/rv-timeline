@@ -61,7 +61,7 @@ flowchart TD
 | **2. Chronologie** | *Fuseau d'affichage* (UTC, America/Bogota, Europe/Paris, ou un décalage fixe saisi comme `-05:00`) ; *Outils lus* (une case par outil ; au moins une reste cochée ; toutes cochées = chaque outil pris en charge) ; *Du / Au (UTC)* (`YYYY-MM-DD [HH:MM:SS]` ; une heure RFC 3339 avec décalage convient aussi ; une date seule couvre toute la journée) ; *Décalage d'horloge toléré (s)* (de 0 à 604 800) ; *Nombre maximal d'événements* ; *Écrire timeline.jsonl (import Timesketch)*. |
 | **3. Rapports** | Langue des rapports (English, Español, Français, ou les trois) et nom de l'expert (par défaut votre utilisateur Windows). Empreintes des fichiers de la construction : SHA-256. |
 | **4. Confiance** | La *Fiche de possession* est fixée par le dossier de l'affaire (affichée, non modifiable) ; *Horodatage de confiance* (coché par défaut ; adresse de la TSA modifiable) ; *Certificat de signature* (`.p12`/`.pfx`) et son mot de passe (gardé en mémoire uniquement, jamais journalisé) pour que chaque PDF soit signé. |
-| **Construire la chronologie / Annuler** | Actif dès qu'un dossier de l'affaire est choisi et que chaque réglage est valide. Pendant une construction, les réglages sont verrouillés et le bouton devient *Annuler*. |
+| **Construire la chronologie / Annuler** | Actif dès qu'un dossier de l'affaire est choisi et que chaque réglage est valide. Pendant une construction, les réglages sont verrouillés et le bouton devient *Annuler*. Fermer la fenêtre pendant une exécution l'annule aussi : la fenêtre reste ouverte jusqu'à ce que les rapports partiels et le journal d'audit soient complets (une demande d'horodatage en cours peut prendre jusqu'à 15 secondes, et un fichier sur un stockage qui ne répond pas, davantage). Si l'exécution elle-même échoue ou si le journal de l'affaire ne peut pas être complété, l'erreur s'affiche et il faut refermer la fenêtre. |
 | **Progression** | Barre selon les exécutions examinées (`7 / 8 runs`), temps écoulé et temps restant estimé. |
 | **Résultats** | Nombres (éléments, signaux élevés / moyens / faibles / info), **Ouvrir le rapport** (page des statistiques dans la langue des rapports), **Ouvrir le dossier des journaux**, le tableau **Exécutions examinées** (outil, version, exécution, état *Verified* / *Excluded* / *not read*, événements, raison) et les **Signaux**, chacun avec ce qu'il montre et ce qu'il ne prouve pas. **Ouvrir la vue chronologique** ouvre la visionneuse. |
 
@@ -139,6 +139,7 @@ construction va dans le journal de consultation de la construction.
 | Réglages de confiance | `ui_timestamp_changed`, `ui_signing_certificate_changed` (le chemin seulement, jamais le mot de passe) |
 | Appuyer sur *Construire la chronologie* | `ui_start_clicked` (réglages finaux) |
 | Appuyer sur *Annuler* | `run_cancelled` |
+| Fermer la fenêtre pendant une exécution | `run_cancelled` si des fichiers étaient encore en cours de traitement, puis `run_finished` |
 | Ouvrir la vue chronologique | `ui_timeline_viewed` ou `ui_timeline_refused` dans `review.jsonl` |
 | Filtres, bascule de fuseau, signal, événement | `ui_timeline_filter_changed`, `ui_timeline_zone_toggled`, `ui_signal_selected`, `ui_event_viewed` (avec la citation de l'événement) dans `review.jsonl` |
 

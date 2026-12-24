@@ -61,7 +61,7 @@ flowchart TD
 | **2. Cronología** | *Zona de visualización* (UTC, America/Bogota, Europe/Paris, o un desfase fijo escrito como `-05:00`); *Herramientas leídas* (una casilla por herramienta; al menos una queda marcada; todas marcadas = cada herramienta admitida); *Desde / Hasta (UTC)* (`YYYY-MM-DD [HH:MM:SS]`; también vale una hora RFC 3339 con desfase; una fecha sola cubre el día entero); *Desfase de reloj tolerado (s)* (de 0 a 604 800); *Máximo de eventos*; *Escribir timeline.jsonl (importación en Timesketch)*. |
 | **3. Informes** | Idioma de los informes (English, Español, Français o los tres) y nombre del perito (por defecto su usuario de Windows). Hash de los archivos propios de la construcción: SHA-256. |
 | **4. Confianza** | *Formato de custodia* lo fija la carpeta del caso (se muestra, no se puede editar); *Sello de tiempo confiable* (activado por defecto; dirección de la TSA editable); *Certificado de firma* (`.p12`/`.pfx`) y su contraseña (solo en memoria, nunca registrada) para que se firme cada PDF. |
-| **Construir la cronología / Cancelar** | Se habilita en cuanto se elige una carpeta del caso y todos los ajustes son válidos. Durante una construcción los ajustes quedan bloqueados y el botón pasa a ser *Cancelar*. |
+| **Construir la cronología / Cancelar** | Se habilita en cuanto se elige una carpeta del caso y todos los ajustes son válidos. Durante una construcción los ajustes quedan bloqueados y el botón pasa a ser *Cancelar*. Cerrar la ventana durante una ejecución también la cancela: la ventana sigue abierta hasta completar los informes parciales y el registro de auditoría (una solicitud de sello de tiempo pendiente puede tardar hasta 15 segundos, y un archivo en un almacenamiento que no responde, más). Si la propia ejecución falla o no se puede completar el registro del caso, se muestra el error y hay que cerrar la ventana otra vez. |
 | **Progreso** | Barra por ejecuciones examinadas (`7 / 8 runs`), tiempo transcurrido y tiempo restante estimado. |
 | **Resultados** | Conteos (elementos, señales alto / medio / bajo / info), **Abrir informe** (página de estadísticas en el idioma de los informes), **Abrir carpeta de logs**, la tabla **Ejecuciones consideradas** (herramienta, versión, ejecución, estado *Verified* / *Excluded* / *not read*, eventos, motivo) y las **Señales**, cada una con lo que muestra y lo que no demuestra. **Abrir la vista de cronología** abre el visor. |
 
@@ -138,6 +138,7 @@ después de la construcción va al log de revisión de la construcción.
 | Ajustes de confianza | `ui_timestamp_changed`, `ui_signing_certificate_changed` (solo la ruta, nunca la contraseña) |
 | Pulsar *Construir la cronología* | `ui_start_clicked` (ajustes finales) |
 | Pulsar *Cancelar* | `run_cancelled` |
+| Cerrar la ventana durante una ejecución | `run_cancelled` si aún se procesaban archivos, y después `run_finished` |
 | Abrir la vista de cronología | `ui_timeline_viewed` o `ui_timeline_refused` en `review.jsonl` |
 | Filtros, conmutador de zona, señal, evento | `ui_timeline_filter_changed`, `ui_timeline_zone_toggled`, `ui_signal_selected`, `ui_event_viewed` (con la cita del evento) en `review.jsonl` |
 
