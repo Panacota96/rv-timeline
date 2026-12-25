@@ -267,10 +267,11 @@ skipped with reason `self`.
 | 7 | a reader exists for the tool | `unsupported_tool` |
 | 8 | the run's version has the reader's major.minor (a patch number is required) and equals the version its own `run_started` records | `unsupported_version` |
 | 9 | every output the audit log records with a digest, the HTML and PDF reports included, exists and matches **every** recorded digest (any of the six algorithms the run used) | `digest_mismatch` / `unreadable` |
-| 10 | the rest of `verify-log`: every timestamp token verifies and the log is not cut ([forensic-audit.md](forensic-audit.md)). A run without a timestamp is accepted | `timestamp_invalid` / `chain_broken` |
+| 10 | the rest of `verify-log`: every timestamp token verifies and the log is not cut ([forensic-audit.md](forensic-audit.md)). A run without a timestamp is accepted. A damaged `review.jsonl` (what was viewed after the run) does not exclude the run; `run_verified` names it | `timestamp_invalid` / `chain_broken` |
 
 Each reader then reads only files the audit log records, and re-checks the digest of each file at the moment it
-reads it (`RunData::check_file`), so a file changed between verification and reading is caught too. A recorded
+reads it (`RunData::check_file`), and refuses an audit log other than the one that was verified, so a file changed between verification and reading is
+caught too. A recorded
 output path is accepted only as a plain relative path (forward slashes; no `..`, root, drive, empty component or
 `:`), and the file, resolved, must stay inside the run folder: a symlink or junction leading out of the case is
 refused (`unreadable`). A reader error

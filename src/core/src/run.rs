@@ -1391,7 +1391,11 @@ fn timeline_pipeline(
         });
         let mut r = sources.verify(&case_dir, r);
         if r.status == RunStatus::Verified {
-            log.record("run_verified", Some(&r.run_dir), run_json(&r))
+            let mut d = run_json(&r);
+            if let Some(p) = &r.review_problem {
+                d["review_log_problem"] = json!(p);
+            }
+            log.record("run_verified", Some(&r.run_dir), d)
                 .map_err(io)?;
             match sources.read_outcome(&case_dir, &r) {
                 Err(e) => {

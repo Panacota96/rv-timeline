@@ -104,8 +104,9 @@ outside the run folder through a symlink or junction is rejected and never read.
 `outputs: N verified of M recorded (algorithms)`, then any file not re-hashed with the reason. Files the run never
 recorded (added to the folder later) and `review.jsonl` (verified by its own chain) are not re-hashed.
 
-`build` applies the same check to every run it reads (rules 9 and 10 in [theory.md](theory.md)), as RV Report does:
-a run that one of them leaves out is left out by the other. The files a reader parses are hashed once more at the
+`build` applies the same check to every run it reads (rules 9 and 10 in [theory.md](theory.md)), as RV Report does.
+Each of the two may also leave out a run whose content it cannot read, or whose version it does not know; the reason is
+always listed. The files a reader parses are hashed once more at the
 moment they are read.
 
 ## Trusted timestamp (RFC 3161)

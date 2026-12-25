@@ -2244,7 +2244,7 @@ pub(crate) mod tests {
                 reason: reason.into(),
                 detail: String::new(),
             }),
-            events: 0,
+            ..Default::default()
         };
         let verified = RunRef {
             tool: "rv-imgauth".into(),

@@ -163,6 +163,13 @@ pub struct RunRef {
     /// Events read from this run (0 when excluded).
     #[serde(default)]
     pub events: u64,
+    /// SHA-256 of the audit log that was verified: the readers refuse another one. Not written anywhere.
+    #[serde(skip)]
+    pub audit_sha256: String,
+    /// What is wrong with the run's `review.jsonl` (viewing after the run). It says nothing about the outputs that are
+    /// read, so the run stays a source; `run_verified` in the audit log names it.
+    #[serde(skip)]
+    pub review_problem: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
