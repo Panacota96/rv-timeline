@@ -214,7 +214,7 @@ appareils.
 | `PDF_REVISION_BEFORE_PREVIOUS` | Le rapport des révisions de rv-pdfauth (ce qui a changé dans cette révision), l'heure de signature CMS de toute signature et le jeton RFC 3161. |
 | `EVENT_IN_FUTURE` | L'horloge de l'appareil (ses autres fichiers), des dates prévues (contrats, événements), le fuseau. |
 | `CLOCK_SKEW_SUSPECTED` | Si le décalage correspond à une différence de fuseaux (multiples de 3 600 s) ou à une erreur d'horloge connue ; il explique souvent d'autres signaux sur le même élément. |
-| `RUN_NOT_VERIFIED` | La raison : `not_finished` (relancez l'outil), `unsupported_version` (utilisez une version prise en charge), `chain_broken` / `digest_mismatch` (enquêtez ; ne réparez jamais un journal à la main). |
+| `RUN_NOT_VERIFIED` | La raison : `not_finished` (relancez l'outil), `unsupported_version` (utilisez une version prise en charge), `chain_broken` / `digest_mismatch` / `timestamp_invalid` (enquêtez ; ne réparez jamais un journal à la main). |
 | `ZONE_UNKNOWN_EVENTS` | Quelles sources (`tools`) ; établissez leur fuseau d'après les notes de collecte avant de vous fier à leur ordre. |
 
 ## 5. Restreindre une construction
@@ -330,7 +330,7 @@ dans `audit.jsonl`.
 | Une exécution est exclue `not_finished` | L'exécution de l'outil a été annulée ou a échoué, ou le journal de l'affaire n'a pas de `run_finished` pour elle : relancez cet outil sur l'affaire, puis reconstruisez. |
 | Une exécution est exclue `unsupported_version` | L'affaire contient une exécution d'une version d'outil que ce rv-timeline ne lit pas ; le rapport de statistiques liste les versions prises en charge. Utilisez une version prise en charge de l'outil, ou attendez un lecteur. |
 | Une exécution est exclue `unsupported_tool` | Un dossier d'exécution d'un outil pour lequel rv-timeline n'a pas de lecteur (par exemple un outil Rakvor plus récent) ; ses événements manquent. |
-| Une exécution est exclue `chain_broken` ou `digest_mismatch` | La trace de l'exécution ou une sortie a changé après l'exécution. Ne la réparez **pas** : lancez `verify-case`, enquêtez, documentez ; relancez l'outil dans une nouvelle exécution si nécessaire. |
+| Une exécution est exclue `chain_broken`, `digest_mismatch` ou `timestamp_invalid` | La trace de l'exécution, une sortie ou un horodatage a changé après l'exécution, ou une sortie a été supprimée (les rapports imprimés comptent aussi : restaurez-les depuis une copie). Ne la réparez **pas** : lancez `verify-case`, enquêtez, documentez ; relancez l'outil dans une nouvelle exécution si nécessaire. |
 | `the case folder … fails verification; a broken case is never extended` (sortie 3) | Le journal de l'affaire, `case.json` ou le registre ont changé. Rien n'a été écrit. Enquêtez avec `verify-case` ; ne modifiez jamais un journal d'affaire à la main. |
 | `the case log is locked by <tool> (…); try again when it has finished` | Un autre outil écrit ; attendez et relancez. Un verrou de plus de 10 minutes est signalé comme périmé et n'est jamais supprimé automatiquement. |
 | `--from`/`--to` refusés | Utilisez RFC 3339 avec un fuseau : `2026-11-01T00:00:00Z` ou `2026-11-01T00:00:00-05:00`. |

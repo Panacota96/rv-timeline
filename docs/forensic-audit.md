@@ -104,9 +104,10 @@ outside the run folder through a symlink or junction is rejected and never read.
 `outputs: N verified of M recorded (algorithms)`, then any file not re-hashed with the reason. Files the run never
 recorded (added to the folder later) and `review.jsonl` (verified by its own chain) are not re-hashed.
 
-This is the check of a run's **own** outputs. The check `build` applies to the runs it reads (rule 9 in
-[theory.md](theory.md), `digest_mismatch`) is separate and narrower on purpose: it re-hashes only the
-machine-readable outputs a reader parses (`.json`, `.csv`, `.jsonl`) and returns their bytes to the reader.
+`build` applies the same check to every run it reads (rules 9 and 10 in [theory.md](theory.md)), as RV Report does.
+Each of the two may also leave out a run whose content it cannot read, or whose version it does not know; the reason is
+always listed. The files a reader parses are hashed once more at the
+moment they are read.
 
 ## Trusted timestamp (RFC 3161)
 
@@ -182,7 +183,7 @@ physical transfers. This is a working aid, not legal advice: check it against th
 | `run_verified` | per run that passed verification | the run |
 | `run_read` | per run read | events read, kept, outside the filters |
 | `event_cap_reached` | when `--max-events` is reached | events dropped, total kept |
-| `run_excluded` | per run left out | reason (`chain_broken`, `digest_mismatch`, `not_finished`, `unsupported_tool`, `unsupported_version`, `unreadable`) and detail |
+| `run_excluded` | per run left out | reason (`chain_broken`, `digest_mismatch`, `timestamp_invalid`, `not_finished`, `unsupported_tool`, `unsupported_version`, `unreadable`) and detail |
 | `run_cancelled` | on cancel | runs processed of the total |
 | `events_ordered` | | events, order `utc_s, utc_ns, id`, sort `memory` / `external`, chunks, threshold |
 | `timeline_written` | unless `--no-timesketch` | digests of `timeline.jsonl`, lines, format, display zone |

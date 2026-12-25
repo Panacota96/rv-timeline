@@ -1,0 +1,8 @@
+{
+  "covers_seq": 8,
+  "file": "timestamp-00008.tsr",
+  "gen_time": "2026-11-11T14:00:03Z",
+  "head": "94fcee138c3b5288bca3147897da270228ad08f09fa096e66deaded288abad19",
+  "token_sha256": "df81fe204a0ec9a8b8d81beabaf68aa7b5eda826cf6cd4d3bc5f25bc1659b709",
+  "tsa": "http://tsa.example.org"
+}

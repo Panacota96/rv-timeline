@@ -236,8 +236,9 @@
   },
   "exclusion": {
     "chain_broken": "su cadena de auditoría está rota",
-    "digest_mismatch": "un resultado difiere del hash de su registro de auditoría",
+    "digest_mismatch": "un resultado falta o difiere del hash de su registro de auditoría",
     "not_finished": "la ejecución no terminó",
+    "timestamp_invalid": "un sello de tiempo no se verifica",
     "unsupported_tool": "no existe lector para esta herramienta",
     "unsupported_version": "el lector no admite esta versión de la herramienta",
     "unreadable": "sus resultados no se pudieron leer"

@@ -60,7 +60,7 @@ source was read for this page: every citation that does not appear in the sister
 | Key | Feature | Where it is implemented |
 | --- | --- | --- |
 | F1 | Never opens the evidence; reads only the case folder's records and the runs' recorded outputs; writes only its own run folder and two case-log entries | [run.rs](../src/core/src/run.rs), [case-folder.md](case-folder.md) |
-| F2 | **Verified before read**: audit chain, finished run, case-log anchor (`audit_entries`/`audit_head`), supported reader version, every machine-readable output's recorded digest; re-checked per file when read; failures excluded and reported (`RUN_NOT_VERIFIED`) | [readers/mod.rs](../src/core/src/readers/mod.rs); [theory.md B3](theory.md#b3-run-discovery-and-verification) |
+| F2 | **Verified before read**: audit chain, finished run, case-log anchor (`audit_entries`/`audit_head`), supported reader version, every output's recorded digest, timestamp tokens (the check of `verify-log`); re-checked per file when read; failures excluded and reported (`RUN_NOT_VERIFIED`) | [readers/mod.rs](../src/core/src/readers/mod.rs); [theory.md B3](theory.md#b3-run-discovery-and-verification) |
 | F3 | SHA-256 hash-chained audit log of the build + independent verifier | [audit.rs](../src/core/src/audit.rs); `verify-log`; [tests/verify_chain.py](../tests/verify_chain.py) |
 | F4 | `environment.json`: tool, compiler and every dependency version, OS, host, user, command line or GUI settings | [env.rs](../src/core/src/env.rs) |
 | F5 | RFC 3161 timestamp of the audit chain head | [trust.rs](../src/core/src/trust.rs) (shared); `--tsa-url`, `--no-timestamp`, `timestamp` |
@@ -175,8 +175,7 @@ documented inherits that gap (G-TL1).
 
 A run is read only if its record is intact and anchored in the case log (F2). Excluded runs are listed with their
 reason, and the build exits 3, so an incomplete timeline is never presented as complete. Verification does **not**
-re-run the tool's analysis, does not re-hash the evidence (use `verify-case --rehash` for that), and does not check
-the HTML/PDF renderings of the tool's reports (only its machine-readable outputs). A record rewritten consistently
+re-run the tool's analysis and does not re-hash the evidence (use `verify-case --rehash` for that). A record rewritten consistently
 together with the case log is detectable only through the RFC 3161 tokens of the logs involved (F5), which is why
 offline runs should be timestamped later (`timestamp`).
 

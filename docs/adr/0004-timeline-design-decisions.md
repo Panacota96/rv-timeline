@@ -33,8 +33,9 @@ flowchart TD
    tool's parser has its own validation). A time no tool extracted is absent, and every report says so
    (`TL_TOOL_OUTPUTS_ONLY`). Other sources (OS logs, plaso) need readers with an equivalent verification story.
 2. **Verify before read.** A run is read only if its audit chain is intact, it finished, the case log announces it
-   and anchors its final entry, a reader supports its exact major.minor version, and every machine-readable output
-   it recorded still has its digest; readers re-check each file's digest when they read it. Any failure excludes
+   and anchors its final entry, a reader supports its exact major.minor version, and every output
+   it recorded still has its digest, and its timestamp tokens verify: the same integrity checks as in RV
+   Report. Readers re-check each file's digest when they read it. Any failure excludes
    the **whole** run (never a partial read), with a reason, a `RUN_NOT_VERIFIED` signal and exit code 3. An
    unsupported version is excluded rather than read "best effort": a format change must not silently change the
    timeline.

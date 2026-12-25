@@ -6,12 +6,12 @@
 //! case.json + case-log.jsonl ──► discover_runs ──► RunRef × n (announced runs, then unannounced folders)
 //! RunRef ──► verify_run:  run_dir safe & readable ─► audit chain (canonical JSON, prev/entry hash, seq)
 //!                         ─► run_finished (audit, case log: completed) ─► case-log chain + audit head anchored
-//!                         ─► reader exists / version supported ─► every recorded .json/.csv/.jsonl digest
+//!                         ─► reader exists / version supported ─► every recorded digest, timestamp tokens
 //! verified RunRef ──► reader (only files the audit log lists, digest re-checked) ──► TimeEvent × n
 //! ```
 //!
 //! Exclusion reasons: `unreadable`, `chain_broken`, `not_finished`, `unsupported_tool`, `unsupported_version`,
-//! `digest_mismatch` (i18n `exclusion.<reason>`).
+//! `digest_mismatch`, `timestamp_invalid` (i18n `exclusion.<reason>`).
 
 pub mod avauth;
 pub mod certcheck;
@@ -345,16 +345,19 @@ fn exclude(mut run: RunRef, e: ReadError) -> RunRef {
 /// Verifies one run (finished, audit chain intact, outputs' digests as logged); excluded runs get their reason.
 pub fn verify_run(case_dir: &Path, run: RunRef) -> RunRef {
     match check_run(case_dir, &run) {
-        Ok(()) => RunRef {
+        Ok((audit_sha256, review_problem)) => RunRef {
             status: RunStatus::Verified,
             exclusion: None,
+            audit_sha256,
+            review_problem,
             ..run
         },
         Err(e) => exclude(run, e),
     }
 }
 
-fn check_run(case_dir: &Path, run: &RunRef) -> Result<(), ReadError> {
+/// The SHA-256 of the audit log that was checked, and what is wrong with the review log.
+fn check_run(case_dir: &Path, run: &RunRef) -> Result<(String, Option<String>), ReadError> {
     let data = RunData::load(case_dir, run)?;
     // Finished, in the run's own audit log.
     let fin = data
@@ -452,13 +455,40 @@ fn check_run(case_dir: &Path, run: &RunRef) -> Result<(), ReadError> {
             ),
         ));
     }
-    // Every machine-readable output (the files readers read) still has its recorded digest.
+    // Every machine-readable output (the files readers read) still has its recorded digest. A missing one is named by
+    // verify-log below, with the other outputs.
     for rel in data.digests.keys() {
+        if std::fs::symlink_metadata(data.dir.join(rel)).is_err() {
+            continue;
+        }
         if [".json", ".csv", ".jsonl"].iter().any(|x| rel.ends_with(x)) {
             data.check_file(rel)?;
         }
     }
-    Ok(())
+    // The suite's full verify-log, as in RV Report: every recorded output, reports included, and the timestamp tokens.
+    let v = crate::verify::verify_log(&data.dir.join("logs").join("audit.jsonl"))
+        .map_err(|e| err("unreadable", e))?;
+    let (review, problems): (Vec<String>, Vec<String>) = v
+        .problems
+        .into_iter()
+        .partition(|p| p.starts_with("review.jsonl: "));
+    if !problems.is_empty() {
+        // Every problem is named; the reason is the first of these that applies.
+        let token = |p: &String| p.contains("timestamp") || p.contains("token");
+        let reason = if v.outputs.is_some_and(|o| !o.problems.is_empty()) {
+            "digest_mismatch"
+        } else if problems
+            .iter()
+            .any(|p| p.starts_with("truncated") || !token(p))
+        {
+            "chain_broken"
+        } else {
+            "timestamp_invalid"
+        };
+        return Err(err(reason, problems.join("; ")));
+    }
+    let review = (!review.is_empty()).then(|| review.join("; "));
+    Ok((data.audit_sha256, review))
 }
 
 /// An evidence item of a run, from its audit log.
@@ -561,6 +591,13 @@ impl RunData {
         if audit.is_empty() {
             return Err(err("unreadable", "logs/audit.jsonl is empty"));
         }
+        let audit_sha256 = hash_bytes(&bytes, HashAlgo::Sha256);
+        if !run.audit_sha256.is_empty() && run.audit_sha256 != audit_sha256 {
+            return Err(err(
+                "chain_broken",
+                "logs/audit.jsonl changed after it was verified",
+            ));
+        }
         check_chain(&audit).map_err(|e| err("chain_broken", format!("logs/audit.jsonl {e}")))?;
         let mut digests = BTreeMap::new();
         let mut items: BTreeMap<u64, RunItem> = BTreeMap::new();
@@ -619,7 +656,7 @@ impl RunData {
             dir,
             root,
             audit,
-            audit_sha256: hash_bytes(&bytes, HashAlgo::Sha256),
+            audit_sha256,
             digests,
             items,
             output_items,

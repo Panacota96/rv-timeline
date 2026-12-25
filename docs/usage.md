@@ -204,7 +204,7 @@ explanations it lists ([reports.md](reports.md#signals-catalogue)) against what 
 | `PDF_REVISION_BEFORE_PREVIOUS` | rv-pdfauth's revision report (what changed in that revision), any signature's CMS signing time and RFC 3161 token. |
 | `EVENT_IN_FUTURE` | The device clock (other files from it), planned dates (contracts, events), the zone. |
 | `CLOCK_SKEW_SUSPECTED` | Whether the offset matches a zone difference (3 600 s multiples) or a known clock error; it often explains other signals on the same item. |
-| `RUN_NOT_VERIFIED` | The reason: `not_finished` (re-run the tool), `unsupported_version` (use a supported version), `chain_broken` / `digest_mismatch` (investigate; never repair a log by hand). |
+| `RUN_NOT_VERIFIED` | The reason: `not_finished` (re-run the tool), `unsupported_version` (use a supported version), `chain_broken` / `digest_mismatch` / `timestamp_invalid` (investigate; never repair a log by hand). |
 | `ZONE_UNKNOWN_EVENTS` | Which sources (`tools`); establish their zone from collection notes before relying on their order. |
 
 ## 5. Narrowing a build
@@ -318,7 +318,7 @@ A single file in PowerShell: `(Get-FileHash <file> -Algorithm SHA256).Hash.ToLow
 | A run is excluded `not_finished` | The tool run was cancelled or failed, or the case log has no `run_finished` for it: run that tool again on the case, then rebuild. |
 | A run is excluded `unsupported_version` | The case holds a run of a tool version this rv-timeline does not read; the statistics report lists the supported versions. Use a supported tool version, or wait for a reader. |
 | A run is excluded `unsupported_tool` | A run folder of a tool rv-timeline has no reader for (for example a newer Rakvor tool); its events are missing. |
-| A run is excluded `chain_broken` or `digest_mismatch` | The run's record or an output changed after the run. Do **not** repair it: run `verify-case`, investigate, document; re-run the tool in a new run if needed. |
+| A run is excluded `chain_broken`, `digest_mismatch` or `timestamp_invalid` | The run's record, an output or a timestamp changed after the run, or an output was deleted (printed reports count too: restore them from a copy). Do **not** repair it: run `verify-case`, investigate, document; re-run the tool in a new run if needed. |
 | `the case folder … fails verification; a broken case is never extended` (exit 3) | The case log, `case.json` or the registry changed. Nothing was written. Investigate with `verify-case`; never edit a case log by hand. |
 | `the case log is locked by <tool> (…); try again when it has finished` | Another tool is writing; wait and run again. A lock older than 10 minutes is reported as stale and never deleted automatically. |
 | `--from`/`--to` refused | Use RFC 3339 with a zone: `2026-11-01T00:00:00Z` or `2026-11-01T00:00:00-05:00`. |

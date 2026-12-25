@@ -192,6 +192,95 @@ fn edited_output_is_a_digest_mismatch() {
     );
 }
 
+/// The rule of RV Report: a run whose printed report was edited or deleted is not a source either.
+#[test]
+fn an_edited_or_missing_report_excludes_the_run() {
+    let (_d, case) = tmp_case();
+    let dir = "runs/rv-pdfauth/20261111T110000Z-cccccc";
+    let log = std::fs::read_to_string(case.join(dir).join("logs/audit.jsonl")).unwrap();
+    let html = walkdir::WalkDir::new(case.join(dir).join("reports"))
+        .into_iter()
+        .map(|e| e.unwrap().into_path())
+        .find(|p| {
+            let name = p.file_name().unwrap().to_string_lossy();
+            name.ends_with(".html") && log.contains(name.as_ref())
+        })
+        .expect("a recorded HTML report");
+    let original = std::fs::read(&html).unwrap();
+    std::fs::write(&html, "edited").unwrap();
+    let reason = || {
+        verify_run(&case, run(&case, dir))
+            .exclusion
+            .map(|e| e.reason)
+    };
+    assert_eq!(reason().as_deref(), Some("digest_mismatch"));
+    std::fs::remove_file(&html).unwrap();
+    assert_eq!(reason().as_deref(), Some("digest_mismatch"));
+    std::fs::write(&html, original).unwrap();
+    assert_eq!(reason(), None);
+
+    // The same for an altered timestamp token; a run without a timestamp is a source (see the engine's tests).
+    let token = std::fs::read_dir(case.join(dir).join("logs"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| p.extension().is_some_and(|x| x == "tsr"))
+        .expect("a token");
+    std::fs::write(&token, "altered").unwrap();
+    assert_eq!(reason().as_deref(), Some("timestamp_invalid"));
+}
+
+/// A deleted data file is as serious as a deleted printout, and is called missing.
+#[test]
+fn a_missing_data_file_is_named_as_missing() {
+    let (_d, case) = tmp_case();
+    let dir = "runs/rv-pdfauth/20261111T110000Z-cccccc";
+    let tech = walkdir::WalkDir::new(case.join(dir).join("reports"))
+        .into_iter()
+        .map(|e| e.unwrap().into_path())
+        .find(|p| p.ends_with("technical.json"))
+        .unwrap();
+    std::fs::remove_file(&tech).unwrap();
+    let e = verify_run(&case, run(&case, dir)).exclusion.unwrap();
+    assert_eq!(e.reason, "digest_mismatch");
+    assert!(
+        e.detail.contains("technical.json") && e.detail.contains("missing"),
+        "{}",
+        e.detail
+    );
+}
+
+/// The review log records what was viewed after the run: when it is damaged, the run is still a source, and it is said.
+#[test]
+fn a_damaged_review_log_does_not_exclude_the_run() {
+    let (_d, case) = tmp_case();
+    let dir = "runs/rv-mailauth/20261111T120000Z-dddddd";
+    std::fs::write(
+        case.join(dir).join("logs/review.jsonl"),
+        "{\"seq\": 1, \"cut",
+    )
+    .unwrap();
+    let r = verify_run(&case, run(&case, dir));
+    assert_eq!(r.status, RunStatus::Verified, "{:?}", r.exclusion);
+    assert!(r.review_problem.unwrap().contains("review.jsonl"));
+}
+
+/// An audit log exchanged between the check and the reading, consistent in itself, is not read.
+#[test]
+fn an_audit_log_changed_after_the_check_is_not_read() {
+    let (_d, case) = tmp_case();
+    let dir = "runs/rv-pdfauth/20261111T110000Z-cccccc";
+    let r = verify_run(&case, run(&case, dir));
+    assert_eq!(r.status, RunStatus::Verified);
+    assert!(read_run(&readers::all(), &case, &r).is_ok());
+    let f = case.join(dir).join("logs/audit.jsonl");
+    let text = std::fs::read_to_string(&f).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    std::fs::write(&f, lines[..lines.len() - 1].join("\n") + "\n").unwrap();
+    let e = read_run(&readers::all(), &case, &r).unwrap_err();
+    assert_eq!(e.reason, "chain_broken");
+    assert!(e.detail.contains("changed after"), "{}", e.detail);
+}
+
 #[test]
 fn edited_audit_line_breaks_the_chain() {
     let (_d, case) = tmp_case();

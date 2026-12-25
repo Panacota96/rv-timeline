@@ -1345,7 +1345,7 @@ impl SignalEngine {
                 .map(|x| (x.reason.clone(), x.detail.clone()))
                 .unwrap_or_else(|| ("unreadable".into(), String::new()));
             let severity = match reason.as_str() {
-                "chain_broken" | "digest_mismatch" => Severity::Medium,
+                "chain_broken" | "digest_mismatch" | "timestamp_invalid" => Severity::Medium,
                 _ => Severity::Low,
             };
             out.push(Signal {
@@ -2244,7 +2244,7 @@ pub(crate) mod tests {
                 reason: reason.into(),
                 detail: String::new(),
             }),
-            events: 0,
+            ..Default::default()
         };
         let verified = RunRef {
             tool: "rv-imgauth".into(),
