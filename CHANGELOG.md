@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Entries are generated from
 [Conventional Commits](https://www.conventionalcommits.org/) by release-please and reviewed by a human.
 
+## [0.5.1](https://github.com/Panacota96/rv-timeline/compare/v0.5.0...v0.5.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* check a case the same way in every tool ([#47](https://github.com/Panacota96/rv-timeline/issues/47)) ([cd98d9e](https://github.com/Panacota96/rv-timeline/commit/cd98d9e463e75a5d5f3e9e0359a78a68769229cb))
+* **gui:** end the audit log when the window closes during a run ([#43](https://github.com/Panacota96/rv-timeline/issues/43)) ([863afc0](https://github.com/Panacota96/rv-timeline/commit/863afc0f16cb4ae475c2441f086ee3ed830f6378))
+* read only runs whose recorded files and timestamps still match ([#46](https://github.com/Panacota96/rv-timeline/issues/46)) ([9210fed](https://github.com/Panacota96/rv-timeline/commit/9210fed4bd704f562d0321c026cfed70989e9304))
+
 ## [0.5.0](https://github.com/Panacota96/rv-timeline/compare/v0.4.5...v0.5.0) (2026-12-23)
 
 
