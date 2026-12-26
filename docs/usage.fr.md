@@ -118,6 +118,9 @@ après son exécution ; écrivez les trois copies avec
 L'`EXIF_AFTER_INTAKE` planté disparaît avec l'exécution exclue : ses événements ne sont pas du tout dans la
 chronologie.
 
+Un chemin sur un partage réseau a été écrit par la personne qui a créé l'affaire : aucun outil ne l'ouvre de lui-même.
+`verify-case` le nomme et ne l'ouvre qu'avec `--allow-network-paths`.
+
 ### 2.4 Examen dans l'application de bureau
 
 Lancez **RV Timeline**, choisissez le dossier de l'affaire, **Ouvrir la dernière chronologie de cette affaire** (ou
@@ -165,12 +168,12 @@ RV Hub (le lanceur de Rakvor) trouve les outils installés et les ouvre sur un d
 ```powershell
 rv-timeline verify-case R:\case
 # OK  case RV-SAMPLE-001: 19 case-log entries, 21 registered items, 8 runs verified: R:\case
-#     review logs: 0 entries across the runs, all verified
 #     outputs: 1016 verified of 1016 recorded by the runs' audit logs
+#     final case-log entry: #19 9f2c…
+#     note: a case whose logs were all rewritten, or cut at the end with their run folders, cannot be told from an original: compare the final hash with a copy kept elsewhere
 rv-timeline verify-log R:\case\runs\rv-timeline\20261113T115004Z-dcb88e\logs
 # OK  67 entries, chain intact: …\audit.jsonl
 #     truncation: the final entry #67 is anchored by the case log (run_finished)
-#     review log: none
 #     outputs: 409 verified of 409 recorded (md5, sha256)
 ```
 
@@ -178,8 +181,8 @@ rv-timeline verify-log R:\case\runs\rv-timeline\20261113T115004Z-dcb88e\logs
 rapports, `hashes.csv`, `environment.json`) ; `verify-case` fait de même pour chaque exécution de l'affaire et affiche
 `outputs: N verified of M recorded by the runs' audit logs`. Une sortie modifiée, supprimée ou remplacée est nommée
 (`output reports/timeline.jsonl: sha256 differs from audit entry #…`) et donne la sortie 3. `verify-case` affiche aussi
-`review logs: <n> entries across the runs, all verified` ; après une consultation dans la GUI, `verify-log` affiche
-`review log: <n> entries, chain intact`. Remettez ensuite le dossier de l'affaire complet.
+`review logs: <n> entries, chains intact` ; après une consultation dans la GUI, `verify-log` affiche
+`review.jsonl: <n> entries, chain intact`. Remettez ensuite le dossier de l'affaire complet.
 
 ## 3. Lire les sorties
 

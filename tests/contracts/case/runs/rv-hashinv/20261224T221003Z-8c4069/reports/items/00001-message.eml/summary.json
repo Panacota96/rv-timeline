@@ -1,0 +1,23 @@
+{
+  "case_id": "SAMPLE-1",
+  "findings": [],
+  "fingerprint": {
+    "algorithm": "sha256",
+    "value": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96"
+  },
+  "item": {
+    "evidence_id": "E0001",
+    "file_name": "message.eml",
+    "index": 1
+  },
+  "run_id": "20261224T221003Z-8c4069",
+  "schema": "rakvor.item-summary/1",
+  "status": "ok",
+  "text": {
+    "en": {
+      "next_step": "No action needed for this file.",
+      "status": "No issues found",
+      "summary": "The file was hashed and checked. The checks applied found no issues."
+    }
+  }
+}

@@ -365,14 +365,14 @@ fn sample_case_builds_a_verified_cited_timeline() {
         .arg(run.join("logs"))
         .assert()
         .code(0)
-        .stdout(predicate::str::contains("review log: none"));
+        .stdout(predicate::str::contains("review.jsonl").not());
     bin()
         .arg("verify-case")
         .arg(&case)
         .assert()
         .code(0)
         .stdout(predicate::str::contains("OK  case RV-SAMPLE-001"))
-        .stdout(predicate::str::contains("review logs: 0 entries"));
+        .stdout(predicate::str::contains("review logs:").not());
     // Viewing after the run (review.jsonl): both commands print the entries they verified.
     for f in ["timeline.jsonl", "statistics.json"] {
         rv_timeline_core::review::append(
@@ -389,7 +389,7 @@ fn sample_case_builds_a_verified_cited_timeline() {
         .assert()
         .code(0)
         .stdout(predicate::str::contains(
-            "review log: 2 entries, chain intact",
+            "review.jsonl: 2 entries, chain intact",
         ));
     bin()
         .arg("verify-case")
@@ -397,7 +397,7 @@ fn sample_case_builds_a_verified_cited_timeline() {
         .assert()
         .code(0)
         .stdout(predicate::str::contains(
-            "review logs: 2 entries across the runs, all verified",
+            "review logs: 2 entries, chains intact",
         ));
     let review = run.join("logs").join(rv_timeline_core::review::REVIEW_FILE);
     std::fs::remove_file(&review).unwrap();
@@ -768,6 +768,23 @@ fn trust_timestamp_signature_and_custody_with_test_pki() {
             "chain validated to O=Rakvor TEST,CN=Rakvor TEST CA",
         ))
         .stdout(predicate::str::contains("chain not checked").not());
+    // The same for the whole case: said when it was not checked, silent when it was.
+    let not_checked = "timestamp authority was not checked against a trusted list";
+    bin()
+        .arg("verify-case")
+        .arg(&case)
+        .assert()
+        .code(0)
+        .stdout(predicate::str::contains(not_checked))
+        .stdout(predicate::str::contains("final case-log entry: #"));
+    bin()
+        .arg("verify-case")
+        .arg(&case)
+        .arg("--tsa-ca")
+        .arg(pki.path().join("ca.pem"))
+        .assert()
+        .code(0)
+        .stdout(predicate::str::contains(not_checked).not());
     // Another CA does not vouch for this TSA.
     let other = tempfile::tempdir().unwrap();
     let made = std::process::Command::new(

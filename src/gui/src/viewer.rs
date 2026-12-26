@@ -13,6 +13,7 @@
 //! The index holds a few dozen bytes per event, so a timeline of millions of events is never parsed into memory
 //! at once: the list asks for the rows it draws. No drawing code here: everything is unit-tested headless.
 
+use rv_timeline_core::casepath::{list, without_links};
 use rv_timeline_core::model::{
     ItemRef, Precision, RunRef, Severity, Signal, SourceRef, TimeEvent, ZoneInfo,
 };
@@ -132,7 +133,7 @@ fn safe_join(dir: &Path, rel: &str) -> Result<PathBuf, String> {
     if rel.is_empty() || p.components().any(|c| !matches!(c, Component::Normal(_))) {
         return Err(format!("{}: not a path inside the report folder", rel));
     }
-    Ok(dir.join(p))
+    without_links(dir, rel).map_err(|e| format!("{rel}: {e}"))
 }
 
 fn line_hash(bytes: &[u8]) -> u64 {
@@ -321,9 +322,12 @@ impl TimelineView {
     /// Reads the build in `run_dir` (`<CASE>/runs/rv-timeline/<RUN-ID>`). Refused when the audit chain does not
     /// verify, the run did not finish, or statistics.json / timeline.jsonl differ from their audited digests.
     pub fn load(run_dir: &Path) -> Result<TimelineView, String> {
+        if let Some(e) = linked(run_dir) {
+            return Err(e);
+        }
         let log_dir = run_dir.join("logs");
-        let report_dir = run_dir.join("reports");
-        let audit_path = log_dir.join("audit.jsonl");
+        let audit_path = without_links(run_dir, "logs/audit.jsonl")?;
+        let report_dir = without_links(run_dir, "reports")?;
         audit::verify(&audit_path)
             .map_err(|p| format!("{} does not verify: {}", audit_path.display(), p.join("; ")))?;
         let entries = read_audit(&audit_path)?;
@@ -613,13 +617,45 @@ pub fn read_audited(report_dir: &Path, f: &AuditedFile) -> Result<Vec<u8>, Strin
     Ok(bytes)
 }
 
-/// The most recent finished timeline build of a case (`<CASE>/runs/rv-timeline/<RUN-ID>`), if any.
+/// Why a build is not opened: `runs`, the tool folder, the run folder, its `logs` folder or the audit log is a link.
+/// Nothing is read or written there. Looked at from the top, so that no link is passed on the way.
+pub fn linked(run_dir: &Path) -> Option<String> {
+    let mut own: Vec<PathBuf> = run_dir
+        .ancestors()
+        .take(3)
+        .map(|d| d.components().collect())
+        .collect();
+    own.reverse();
+    own.push(run_dir.join("logs"));
+    own.push(run_dir.join("logs").join("audit.jsonl"));
+    own.into_iter().find_map(|d| {
+        std::fs::symlink_metadata(&d)
+            .is_ok_and(|m| m.file_type().is_symlink())
+            .then(|| format!("{} is a link, not followed", d.display()))
+    })
+}
+
+/// The most recent finished timeline build of a case (`<CASE>/runs/rv-timeline/<RUN-ID>`), if any. A link in the place
+/// of a folder is returned too: [`TimelineView::load`] refuses it by name.
 pub fn latest_timeline_run(case_dir: &Path) -> Option<PathBuf> {
-    let dir = case_dir.join("runs").join(rv_timeline_core::TOOL_NAME);
-    let mut runs: Vec<PathBuf> = std::fs::read_dir(dir)
-        .ok()?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.join("logs").join("audit.jsonl").is_file())
+    let own = format!("runs/{}", rv_timeline_core::TOOL_NAME);
+    let Some(entries) = without_links(case_dir, &own)
+        .ok()
+        .and_then(|d| list(&d).ok())
+    else {
+        // Stands for the builds that cannot be looked at: opening it names the link, or says what cannot be read.
+        let tool = case_dir.join("runs").join(rv_timeline_core::TOOL_NAME);
+        return Some(tool.join("-"));
+    };
+    let mut runs: Vec<PathBuf> = entries
+        .into_iter()
+        .map(|e| e.path())
+        .filter(|p| {
+            // A linked run folder counts: opening it says why it is refused, instead of showing an older build.
+            let name = p.file_name().unwrap_or_default().to_string_lossy();
+            without_links(case_dir, &format!("{own}/{name}/logs/audit.jsonl"))
+                .map_or(true, |a| a.is_file())
+        })
         .collect();
     runs.sort();
     runs.pop()

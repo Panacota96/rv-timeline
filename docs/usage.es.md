@@ -118,6 +118,9 @@ después de su ejecución; escriba las tres copias con
 La `EXIF_AFTER_INTAKE` sembrada desaparece con la ejecución excluida: sus eventos no están en absoluto en la
 cronología.
 
+Una ruta en una carpeta compartida de red la escribió quien creó el caso, así que ninguna herramienta la abre por sí
+sola. `verify-case` la nombra y solo la abre con `--allow-network-paths`.
+
 ### 2.4 Revisión en la aplicación de escritorio
 
 Inicie **RV Timeline**, elija la carpeta del caso, **Abrir la última cronología de este caso** (o constrúyala) y luego
@@ -163,12 +166,12 @@ RV Hub (el lanzador de Rakvor) encuentra las herramientas instaladas y las abre 
 ```powershell
 rv-timeline verify-case R:\case
 # OK  case RV-SAMPLE-001: 19 case-log entries, 21 registered items, 8 runs verified: R:\case
-#     review logs: 0 entries across the runs, all verified
 #     outputs: 1016 verified of 1016 recorded by the runs' audit logs
+#     final case-log entry: #19 9f2c…
+#     note: a case whose logs were all rewritten, or cut at the end with their run folders, cannot be told from an original: compare the final hash with a copy kept elsewhere
 rv-timeline verify-log R:\case\runs\rv-timeline\20261113T115004Z-dcb88e\logs
 # OK  67 entries, chain intact: …\audit.jsonl
 #     truncation: the final entry #67 is anchored by the case log (run_finished)
-#     review log: none
 #     outputs: 409 verified of 409 recorded (md5, sha256)
 ```
 
@@ -176,8 +179,8 @@ rv-timeline verify-log R:\case\runs\rv-timeline\20261113T115004Z-dcb88e\logs
 informes, `hashes.csv`, `environment.json`); `verify-case` hace lo mismo para cada ejecución del caso e imprime
 `outputs: N verified of M recorded by the runs' audit logs`. Una salida editada, borrada o sustituida se nombra
 (`output reports/timeline.jsonl: sha256 differs from audit entry #…`) y da la salida 3. `verify-case` también imprime
-`review logs: <n> entries across the runs, all verified`; tras consultar en la GUI, `verify-log` imprime
-`review log: <n> entries, chain intact`. Luego entregue la carpeta del caso completa.
+`review logs: <n> entries, chains intact`; tras consultar en la GUI, `verify-log` imprime
+`review.jsonl: <n> entries, chain intact`. Luego entregue la carpeta del caso completa.
 
 ## 3. Leer las salidas
 

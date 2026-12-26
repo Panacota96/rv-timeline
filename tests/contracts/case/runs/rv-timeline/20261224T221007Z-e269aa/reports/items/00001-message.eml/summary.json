@@ -1,0 +1,24 @@
+{
+  "case_id": "SAMPLE-1",
+  "findings": [],
+  "fingerprint": {
+    "algorithm": "sha256",
+    "value": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96"
+  },
+  "item": {
+    "evidence_id": "E0001",
+    "file_name": "message.eml",
+    "index": 1
+  },
+  "run_id": "20261224T221007Z-e269aa",
+  "schema": "rakvor.item-summary/1",
+  "status": "ok",
+  "text": {
+    "en": {
+      "next_step": "No action needed for this item.",
+      "status": "No issues found",
+      "summary": "The timeline of this item shows no time signal under the checks applied.",
+      "timeline": "4 events from rv-hashinv, rv-mailauth, from 2026-11-02T09:00:00Z to 2026-12-24T22:10:03Z (UTC)."
+    }
+  }
+}

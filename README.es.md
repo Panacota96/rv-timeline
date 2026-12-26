@@ -171,6 +171,7 @@ La lista completa, con responsables y remedios: [docs/admissibility.md](docs/adm
 | [docs/theory.md](docs/theory.md) | Por qué una sola cronología, qué significa "verificada antes de leer", por qué las horas no coinciden (parte A); modelo de eventos, verificación, zonas, orden, reglas de las señales, correspondencia con Timesketch (parte B) (en inglés) |
 | [docs/reports.md](docs/reports.md) | Catálogo de señales, tipos de evento por herramienta, campos de `timeline.jsonl`, informes, `hashes.csv`, `review.jsonl` (en inglés) |
 | [docs/admissibility.md](docs/admissibility.md) | Requisitos de Colombia, Francia/UE, ISO/IEC y EE. UU./Reino Unido frente a la herramienta, brechas, lista de control del perito (**borrador pendiente de revisión por un abogado**; en inglés) |
+| [docs/contracts.md](docs/contracts.md) | Los formatos que comparten todas las herramientas Rakvor: quién escribe cada archivo, quién lo lee y las reglas para ambos (en inglés) |
 | [docs/case-folder.md](docs/case-folder.md) | Qué lee rv-timeline en una carpeta de caso y el único lugar donde escribe (en inglés) |
 | [docs/forensic-audit.md](docs/forensic-audit.md) | Pista de auditoría, cadena de hashes, sellos de tiempo, informes firmados, acciones registradas (en inglés) |
 | [docs/architecture.md](docs/architecture.md) | Cómo encajan los lectores, el motor, la CLI y la GUI (en inglés) |

@@ -1,0 +1,34 @@
+name: Timeline knows this version
+
+# On release pull requests only: the published RV Timeline must read the version that is about to be released
+# (scripts/check_timeline_version.py). The same file in every tool.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  timeline-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Version of the release against the published RV Timeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.head_ref }}
+          TOOL: ${{ github.event.repository.name }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          case "$HEAD" in
+            release-please--*) ;;
+            *) echo "not a release pull request: nothing to compare"; exit 0 ;;
+          esac
+          tag=$(gh release view -R "$OWNER/rv-timeline" --json tagName --jq .tagName)
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/$OWNER/rv-timeline/contents/src/core/src/readers/mod.rs?ref=$tag" > "$RUNNER_TEMP/readers.rs"
+          python3 scripts/check_timeline_version.py "$TOOL" "$(cat version.txt)" "$RUNNER_TEMP/readers.rs"

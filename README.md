@@ -164,6 +164,7 @@ The full list, with owners and remedies: [docs/admissibility.md](docs/admissibil
 | [docs/theory.md](docs/theory.md) | Why one timeline, what "verified before read" means, why times disagree (Part A); event model, verification, zones, ordering, signal rules, Timesketch mapping (Part B) |
 | [docs/reports.md](docs/reports.md) | Signals catalogue, event kinds per tool, `timeline.jsonl` fields, reports, `hashes.csv`, `review.jsonl` |
 | [docs/admissibility.md](docs/admissibility.md) | Colombia, France/EU, ISO/IEC and US/UK requirements mapped to the tool, gaps, examiner checklist (**draft pending a lawyer's review**) |
+| [docs/contracts.md](docs/contracts.md) | The formats shared by all Rakvor tools: who writes each file, who reads it, rules for both |
 | [docs/case-folder.md](docs/case-folder.md) | What rv-timeline reads in a case folder and the one place it writes |
 | [docs/forensic-audit.md](docs/forensic-audit.md) | Audit trail, hash chain, timestamps, signed reports, actions recorded |
 | [docs/architecture.md](docs/architecture.md) | How the readers, the engine, the CLI and the GUI fit together |

@@ -23,6 +23,8 @@ pub mod rsmf;
 pub mod timefmt;
 
 use crate::audit::{GENESIS, entry_hash};
+use crate::casepath::safe_run_dir;
+use crate::casepath::{list, run_folder, without_links};
 use crate::hash::{HashAlgo, hash_bytes};
 use crate::model::{
     Exclusion, ItemRef, ReadError, RunRef, RunStatus, SourceReader, SourceRef, TimeEvent, ZoneInfo,
@@ -154,18 +156,10 @@ pub(crate) fn err(reason: &str, detail: impl Into<String>) -> ReadError {
     }
 }
 
-fn read_json_file(p: &Path) -> Result<Value, String> {
+fn read_json_file(case_dir: &Path, rel: &str) -> Result<Value, String> {
+    let p = &without_links(case_dir, rel)?;
     let t = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
     serde_json::from_str(&t).map_err(|e| format!("{}: not valid JSON ({e})", p.display()))
-}
-
-/// A run folder path from the case log, accepted only when it is relative, below `runs/` and free of `..`.
-fn safe_run_dir(rel: &str) -> bool {
-    let p = Path::new(rel);
-    rel.starts_with("runs/")
-        && !rel.contains('\\')
-        && p.components().all(|c| matches!(c, Component::Normal(_)))
-        && p.components().count() == 3
 }
 
 /// An output path recorded in an audit log, accepted only when it is relative, uses forward slashes, has no `..`,
@@ -216,6 +210,22 @@ fn read_jsonl(p: &Path) -> Result<(Entries, Vec<u8>), String> {
     Ok((out, bytes))
 }
 
+/// Why `first`, the first entry of the log in the folder of `run`, is not of that run. On Windows `runs/<tool>/r1` and
+/// `runs/<TOOL>/R1` open one folder: without this, a false announcement would have the run read twice.
+fn other_run(first: &Map<String, Value>, run: &RunRef) -> Option<String> {
+    let said = |v: &Value| v.as_str().unwrap_or_default().to_string();
+    let id = first.get("run_id").map(said).unwrap_or_default();
+    let tool = first.get("details").map(|d| said(&d["tool"]));
+    // A first entry without a tool is judged by its run ID alone.
+    let tool = tool.filter(|t| !t.is_empty()).unwrap_or(run.tool.clone());
+    (id != run.run_id || tool != run.tool).then(|| {
+        format!(
+            "logs/audit.jsonl is of run {id:?} of {tool}, not of {:?} of {}",
+            run.run_id, run.tool
+        )
+    })
+}
+
 /// Hash chain of an audit.jsonl or case-log.jsonl (the shared rule: `entry_hash` = SHA-256 of the canonical JSON
 /// of the entry without `entry_hash`; `prev_entry_hash` = previous `entry_hash`, 64 zeros first; `seq` = 1, 2, …).
 fn check_chain(entries: &[(usize, Map<String, Value>)]) -> Result<(), String> {
@@ -254,11 +264,36 @@ fn s(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }
 
+/// Why a listed run may not be read, or None. Asked before a run is skipped or opened: its folder must be the one of
+/// the tool and run that the case log names, with no link on the way. A tool folder stands for the runs below it that
+/// could not be listed.
+pub fn refused(case_dir: &Path, run: &RunRef) -> Option<ReadError> {
+    let bad = |e: String| err("unreadable", format!("{}: {e}", run.run_dir));
+    if safe_run_dir(&format!("{}/-", run.run_dir)) {
+        let why = match without_links(case_dir, &run.run_dir) {
+            Err(e) => e,
+            Ok(dir) => match list(&dir) {
+                Err(e) => format!("cannot be listed ({e})"),
+                Ok(_) => "is not runs/<tool>/<run>".into(),
+            },
+        };
+        return Some(bad(why));
+    }
+    // Not compared when empty: the same run would be read once more.
+    if run.tool.is_empty() || run.run_id.is_empty() {
+        return Some(bad("the case log names no tool or no run ID for it".into()));
+    }
+    run_folder(case_dir, &run.run_dir, &run.tool, &run.run_id)
+        .and_then(|_| without_links(case_dir, &format!("{}/logs/audit.jsonl", run.run_dir)))
+        .err()
+        .map(bad)
+}
+
 /// Lists every run recorded in the case folder: runs announced by `run_started` in case-log.jsonl (in log
 /// order), then run folders under runs/<tool>/<run>/ the log does not announce. Status is still unchecked
 /// (`Verified` until [`verify_run`] says otherwise). Err when the folder is not a `rakvor.case/1` case folder.
 pub fn discover_runs(case_dir: &Path) -> Result<Vec<RunRef>, ReadError> {
-    let case = read_json_file(&case_dir.join("case.json")).map_err(|e| err("unreadable", e))?;
+    let case = read_json_file(case_dir, "case.json").map_err(|e| err("unreadable", e))?;
     if case["schema"] != CASE_SCHEMA {
         return Err(err(
             "unreadable",
@@ -266,14 +301,19 @@ pub fn discover_runs(case_dir: &Path) -> Result<Vec<RunRef>, ReadError> {
         ));
     }
     let mut runs: Vec<RunRef> = Vec::new();
-    if let Ok((log, _)) = read_jsonl(&case_dir.join("case-log.jsonl")) {
+    if let Ok((log, _)) = without_links(case_dir, "case-log.jsonl").and_then(|p| read_jsonl(&p)) {
         for (_, e) in &log {
             if e.get("action").and_then(Value::as_str) != Some("run_started") {
                 continue;
             }
             let d = &at(e, "details");
             let run_dir = s(&d["run_dir"]).to_string();
-            if runs.iter().any(|r| r.run_dir == run_dir) {
+            // The same folder under another tool or run is a second run: `refused` names it.
+            let (tool, id) = (s(&d["tool"]), s(at(e, "run_id")));
+            if runs
+                .iter()
+                .any(|r| r.run_dir == run_dir && r.tool == tool && r.run_id == id)
+            {
                 continue;
             }
             runs.push(RunRef {
@@ -290,17 +330,29 @@ pub fn discover_runs(case_dir: &Path) -> Result<Vec<RunRef>, ReadError> {
         }
     }
     let mut extra = Vec::new();
-    for t in std::fs::read_dir(case_dir.join("runs"))
-        .into_iter()
-        .flatten()
-        .flatten()
-    {
-        if !t.path().is_dir() {
+    let runs_dir = without_links(case_dir, "runs").map_err(|e| err("unreadable", e))?;
+    // A link in the place of a folder is listed, not followed: reading it says so.
+    let folder_or_link =
+        |e: &std::fs::DirEntry| e.file_type().is_ok_and(|t| t.is_dir() || t.is_symlink());
+    for t in list(&runs_dir).map_err(|e| err("unreadable", format!("runs: {e}")))? {
+        if !folder_or_link(&t) {
             continue;
         }
         let tool = t.file_name().to_string_lossy().into_owned();
-        for r in std::fs::read_dir(t.path()).into_iter().flatten().flatten() {
-            if !r.path().is_dir() {
+        let entries = match t.file_type() {
+            Ok(k) if k.is_symlink() => None,
+            _ => list(&t.path()).ok(),
+        };
+        let Some(entries) = entries else {
+            extra.push(RunRef {
+                run_dir: format!("runs/{tool}"),
+                tool,
+                ..Default::default()
+            });
+            continue;
+        };
+        for r in entries {
+            if !folder_or_link(&r) {
                 continue;
             }
             let run_id = r.file_name().to_string_lossy().into_owned();
@@ -308,7 +360,8 @@ pub fn discover_runs(case_dir: &Path) -> Result<Vec<RunRef>, ReadError> {
             if runs.iter().any(|x| x.run_dir == run_dir) {
                 continue;
             }
-            let version = read_jsonl(&r.path().join("logs/audit.jsonl"))
+            let version = without_links(case_dir, &format!("{run_dir}/logs/audit.jsonl"))
+                .and_then(|p| read_jsonl(&p))
                 .ok()
                 .and_then(|(l, _)| {
                     l.into_iter()
@@ -370,7 +423,8 @@ fn check_run(case_dir: &Path, run: &RunRef) -> Result<(String, Option<String>), 
         return Err(err("not_finished", "the run was cancelled"));
     }
     // The case log: intact, announces the run as completed, and holds the run's final audit head.
-    let (log, _) = read_jsonl(&case_dir.join("case-log.jsonl"))
+    let (log, _) = without_links(case_dir, "case-log.jsonl")
+        .and_then(|p| read_jsonl(&p))
         .map_err(|e| err("unreadable", format!("case-log.jsonl: {e}")))?;
     check_chain(&log).map_err(|e| err("chain_broken", format!("case-log.jsonl {e}")))?;
     let announced = log.iter().any(|(_, e)| {
@@ -569,11 +623,9 @@ fn recorded_outputs(e: &Map<String, Value>) -> Vec<(String, BTreeMap<String, Str
 impl RunData {
     /// Reads the run's audit log and checks its chain (`unreadable`, `chain_broken`).
     pub fn load(case_dir: &Path, run: &RunRef) -> Result<RunData, ReadError> {
-        if !safe_run_dir(&run.run_dir) {
-            return Err(err(
-                "unreadable",
-                format!("run folder {:?} is not runs/<tool>/<run>", run.run_dir),
-            ));
+        // Looked at before anything is opened: a link is not followed, wherever it leads.
+        if let Some(e) = refused(case_dir, run) {
+            return Err(e);
         }
         let dir = case_dir.join(&run.run_dir);
         // The run folder (and every file read below it) must resolve inside the case folder.
@@ -599,6 +651,9 @@ impl RunData {
             ));
         }
         check_chain(&audit).map_err(|e| err("chain_broken", format!("logs/audit.jsonl {e}")))?;
+        if let Some(e) = other_run(&audit[0].1, run) {
+            return Err(err("unreadable", e));
+        }
         let mut digests = BTreeMap::new();
         let mut items: BTreeMap<u64, RunItem> = BTreeMap::new();
         let mut output_items = BTreeMap::new();
@@ -680,7 +735,9 @@ impl RunData {
                 format!("{rel}: not a path inside the run folder"),
             ));
         }
-        let path = contained(&self.root, &self.dir.join(rel)).map_err(|_| {
+        let path =
+            without_links(&self.dir, rel).map_err(|e| err("unreadable", format!("{rel}: {e}")))?;
+        let path = contained(&self.root, &path).map_err(|_| {
             err(
                 "unreadable",
                 format!("{rel}: resolves outside the run folder (symlink), not read"),
@@ -1029,6 +1086,93 @@ mod tests {
         for t in ["rv-timeline", "rv-hub", "rv-report"] {
             assert!(reader_for(&r, t).is_none(), "{t}");
         }
+    }
+
+    /// A linked tool folder and a linked run folder are listed and refused, never followed.
+    #[test]
+    fn linked_run_folders_are_named_and_not_read() {
+        let d = tempfile::tempdir().unwrap();
+        let case = d.path().join("case");
+        let far = d.path().join("elsewhere");
+        std::fs::create_dir_all(far.join("R1").join("logs")).unwrap();
+        std::fs::write(far.join("R1").join("logs").join("audit.jsonl"), "{}\n").unwrap();
+        std::fs::create_dir_all(case.join("runs").join("rv-pdfauth")).unwrap();
+        let text = serde_json::json!({"schema": CASE_SCHEMA}).to_string();
+        std::fs::write(case.join("case.json"), text).unwrap();
+        let link = crate::casepath::tests::link_dir;
+        link(&far, &case.join("runs").join("rv-imgauth"));
+        link(
+            &far.join("R1"),
+            &case.join("runs").join("rv-pdfauth").join("R1"),
+        );
+        let runs = discover_runs(&case).unwrap();
+        let dirs: Vec<&str> = runs.iter().map(|r| r.run_dir.as_str()).collect();
+        assert_eq!(dirs, ["runs/rv-imgauth", "runs/rv-pdfauth/R1"]);
+        for r in &runs {
+            let e = RunData::load(&case, r).err().unwrap();
+            assert_eq!(e.reason, "unreadable", "{}", e.detail);
+            assert!(e.detail.contains("is a link, not followed"), "{}", e.detail);
+        }
+    }
+
+    /// A folder announced under the name of another tool is refused, and the run it belongs to is still listed.
+    #[test]
+    fn a_log_of_another_run_is_told_apart() {
+        let row = |tool: &str, run_id: &str| RunRef {
+            tool: tool.into(),
+            run_id: run_id.into(),
+            ..Default::default()
+        };
+        let first = |v: Value| v.as_object().unwrap().clone();
+        let log = first(serde_json::json!({"run_id": "R2", "details": {"tool": "rv-imgauth"}}));
+        assert_eq!(other_run(&log, &row("rv-imgauth", "R2")), None);
+        for (tool, id) in [("RV-Imgauth", "R2"), ("rv-imgauth", "r2"), ("rv-hub", "R2")] {
+            let why = other_run(&log, &row(tool, id)).unwrap();
+            assert!(why.contains("is of run \"R2\" of rv-imgauth"), "{why}");
+        }
+        let old = first(serde_json::json!({"run_id": "R2", "details": {}}));
+        assert_eq!(other_run(&old, &row("rv-imgauth", "R2")), None);
+        assert!(other_run(&Map::new(), &row("rv-imgauth", "R2")).is_some());
+    }
+
+    #[test]
+    fn an_announcement_without_tool_or_run_id_is_refused() {
+        let d = tempfile::tempdir().unwrap();
+        for (tool, id) in [("rv-imgauth", ""), ("", "R2")] {
+            let run = RunRef {
+                tool: tool.into(),
+                run_id: id.into(),
+                run_dir: "runs/rv-imgauth/R2".into(),
+                ..Default::default()
+            };
+            let why = refused(d.path(), &run).unwrap();
+            assert!(format!("{why:?}").contains("names no tool or no run ID"));
+        }
+    }
+
+    #[test]
+    fn a_folder_announced_for_another_tool_is_refused() {
+        let d = tempfile::tempdir().unwrap();
+        let case = d.path();
+        std::fs::create_dir_all(case.join("runs").join("rv-imgauth").join("R2").join("logs"))
+            .unwrap();
+        let text = serde_json::json!({"schema": CASE_SCHEMA}).to_string();
+        std::fs::write(case.join("case.json"), text).unwrap();
+        let line = |tool: &str| {
+            serde_json::json!({"action": "run_started", "run_id": "R2",
+                "details": {"tool": tool, "run_dir": "runs/rv-imgauth/R2"}})
+            .to_string()
+        };
+        let log = ["rv-hub", "", "rv-imgauth", "rv-imgauth"]
+            .map(line)
+            .join("\n");
+        std::fs::write(case.join("case-log.jsonl"), log).unwrap();
+        let runs = discover_runs(case).unwrap();
+        let seen: Vec<(&str, bool)> = runs
+            .iter()
+            .map(|r| (r.tool.as_str(), refused(case, r).is_some()))
+            .collect();
+        assert_eq!(seen, [("rv-hub", true), ("", true), ("rv-imgauth", false)]);
     }
 
     #[test]

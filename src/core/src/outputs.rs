@@ -197,6 +197,11 @@ pub struct OutputsCheck {
     pub skipped: Vec<Skipped>,
     /// `#<seq> <action>` of `*_written` entries whose shape this module does not know (ignored).
     pub unrecognised: Vec<String>,
+    /// Files in the run's `reports/` and `logs/` that no audit entry records (run-relative, sorted): added after the
+    /// run, or written by a version that did not record them. A signal, not a problem.
+    pub extra: Vec<String>,
+    /// Folders of the run that could not be listed, with the reason: files added there are not named.
+    pub unlisted: Vec<String>,
     /// Algorithms actually re-computed (names as in the audit log).
     pub algorithms: BTreeSet<String>,
     /// Anything here means the run's outputs no longer match its audit log (exit 3).
@@ -246,6 +251,33 @@ impl OutputsCheck {
             ));
         }
         s
+    }
+
+    /// The files nobody recorded, one line each (the first 20, then how many more).
+    pub fn extra_lines(&self) -> Vec<String> {
+        const SHOWN: usize = 20;
+        let mut out: Vec<String> = self
+            .extra
+            .iter()
+            .take(SHOWN)
+            .map(|f| {
+                format!(
+                    "{f:?} is not recorded by the audit log: it may have been added after the run"
+                )
+            })
+            .collect();
+        if self.extra.len() > SHOWN {
+            out.push(format!(
+                "{} more files are not recorded by the audit log",
+                self.extra.len() - SHOWN
+            ));
+        }
+        out.extend(
+            self.unlisted
+                .iter()
+                .map(|u| format!("{u}: files added there after the run are not named")),
+        );
+        out
     }
 
     /// `<file>: <reason>` for every skipped file.
@@ -411,6 +443,117 @@ pub fn scan_audit(path: &Path, keep: &[&str]) -> AuditScan {
     scan
 }
 
+/// A run-relative name as this system compares names.
+fn name_key(rel: &str) -> String {
+    if cfg!(windows) {
+        rel.to_lowercase()
+    } else {
+        rel.to_string()
+    }
+}
+
+/// Whether the tools write this file of `logs/` without recording it: the log itself, the review log, timestamps.
+fn is_log_file(rel: &str) -> bool {
+    rel.strip_prefix("logs/").is_some_and(|n| {
+        !n.contains('/') && matches!(n, "audit.jsonl" | "audit.log" | "review.jsonl")
+            || !n.contains('/')
+                && (n.starts_with("timestamp-") && (n.ends_with(".tsr") || n.ends_with(".json")))
+    })
+}
+
+/// The files in the `reports/` and `logs/` of a run that are not in `recorded`, and the folders that could not be
+/// listed. A link is named, not followed. A log folder whose reports are not known (a copy of the log alone) is not
+/// listed: what lies beside it is not the run's.
+fn extra_files(layout: &RunLayout, recorded: &BTreeSet<String>) -> (Vec<String>, Vec<String>) {
+    let (mut out, mut unlisted) = (Vec::new(), Vec::new());
+    let mut todo: Vec<(String, PathBuf)> = match &layout.reports {
+        Some(reports) => vec![
+            ("reports".into(), reports.clone()),
+            ("logs".into(), layout.logs.clone()),
+        ],
+        None => vec![],
+    };
+    if let (Some(rsmf), false) = (&layout.rsmf, todo.is_empty()) {
+        todo.push(("rsmf".into(), rsmf.clone()));
+    }
+    // `<OUT>/reports/<RUN-ID>`: a link in the place of `<OUT>/reports` is not followed either.
+    if layout.run_dir.is_none() {
+        todo.retain(|(rel, dir)| {
+            let linked = rel != "logs"
+                && dir.parent().is_some_and(|p| {
+                    std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink())
+                });
+            if linked {
+                unlisted.push(format!("{rel} is a link, not followed"));
+            }
+            !linked
+        });
+    }
+    // Beside those folders, in the run folder of a case.
+    if let Some(run) = &layout.run_dir {
+        match crate::casepath::list(run) {
+            Ok(entries) => {
+                for e in entries {
+                    let name = e.file_name().to_string_lossy().into_owned();
+                    if !["logs", "reports", "rsmf"].contains(&name_key(&name).as_str()) {
+                        out.push(name);
+                    }
+                }
+            }
+            Err(e) => unlisted.push(format!("the run folder cannot be listed ({e})")),
+        }
+    }
+    while let Some((rel, dir)) = todo.pop() {
+        let entries = match std::fs::symlink_metadata(&dir) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Ok(m) if m.file_type().is_symlink() => {
+                unlisted.push(format!("{rel} is a link, not followed"));
+                continue;
+            }
+            _ => match crate::casepath::list(&dir) {
+                Ok(entries) => entries,
+                Err(e) => {
+                    unlisted.push(format!("{rel} cannot be listed ({e})"));
+                    continue;
+                }
+            },
+        };
+        for e in entries {
+            let name = format!("{}/{}", rel, e.file_name().to_string_lossy());
+            if e.file_type().is_ok_and(|t| t.is_dir()) {
+                todo.push((name, e.path()));
+            } else if !recorded.contains(&name_key(&name)) && !is_log_file(&name) {
+                out.push(name);
+            }
+        }
+    }
+    out.sort();
+    unlisted.sort();
+    (out, unlisted)
+}
+
+/// Refuses a recorded file that is reached through a link, before anything resolves it: `canonicalize` would open
+/// the target, which can be on another computer. The run (or area) folder itself is part of the check.
+fn no_link_to(layout: &RunLayout, area_dir: &Path, file: &str, rest: &str) -> Result<(), String> {
+    use crate::casepath::without_links;
+    if let Some(run) = layout.run_dir.as_deref()
+        && let (Some(parent), Some(name)) = (run.parent(), run.file_name())
+    {
+        return without_links(parent, &format!("{}/{}", name.to_string_lossy(), file)).map(|_| ());
+    }
+    let names: Vec<String> = area_dir
+        .components()
+        .rev()
+        .take(2)
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect();
+    match (area_dir.ancestors().nth(2), names.as_slice()) {
+        (Some(base), [id, area]) => without_links(base, &format!("{area}/{id}/{rest}")),
+        _ => without_links(area_dir, rest),
+    }
+    .map(|_| ())
+}
+
 fn verify_index(layout: &RunLayout, index: RecordedIndex) -> OutputsCheck {
     let RecordedIndex {
         latest,
@@ -424,6 +567,7 @@ fn verify_index(layout: &RunLayout, index: RecordedIndex) -> OutputsCheck {
         ..Default::default()
     };
     c.recorded = latest.len();
+    (c.extra, c.unlisted) = extra_files(layout, &latest.keys().map(|k| name_key(k)).collect());
     let mut roots: BTreeMap<String, Option<PathBuf>> = BTreeMap::new();
     for (file, (seq, rec)) in latest {
         let digests = match rec {
@@ -467,6 +611,14 @@ fn verify_index(layout: &RunLayout, index: RecordedIndex) -> OutputsCheck {
             c.problems.push(problem(
                 ProblemKind::Rejected,
                 "names a run folder, not a file".into(),
+            ));
+            continue;
+        }
+        if let Err(e) = no_link_to(layout, area_dir, &file, rest) {
+            c.rejected += 1;
+            c.problems.push(problem(
+                ProblemKind::Rejected,
+                format!("not read: {e} (symlink or junction)"),
             ));
             continue;
         }
@@ -768,6 +920,26 @@ mod tests {
         (d, run, audit)
     }
 
+    /// Of a run outside a case, the folder above `reports/<RUN-ID>` is looked at too.
+    #[test]
+    fn a_linked_reports_folder_of_a_run_outside_a_case_is_not_listed() {
+        let d = tempfile::tempdir().unwrap();
+        let (out, far) = (d.path().join("out"), d.path().join("far"));
+        std::fs::create_dir_all(out.join("logs").join("R1")).unwrap();
+        std::fs::create_dir_all(far.join("R1")).unwrap();
+        std::fs::write(far.join("R1").join("private.txt"), "x").unwrap();
+        crate::casepath::tests::link_dir(&far, &out.join("reports"));
+        let layout = RunLayout {
+            logs: out.join("logs").join("R1"),
+            reports: Some(out.join("reports").join("R1")),
+            rsmf: None,
+            run_dir: None,
+        };
+        let (extra, unlisted) = extra_files(&layout, &BTreeSet::new());
+        assert_eq!(extra, Vec::<String>::new());
+        assert_eq!(unlisted, ["reports is a link, not followed"]);
+    }
+
     #[test]
     fn a_clean_run_verifies_every_recorded_output() {
         let (_d, run, audit) = run();
@@ -941,7 +1113,7 @@ mod tests {
         }
         let c = verify_recorded_outputs(&run.join("logs"), &audit);
         assert_eq!((c.verified, c.rejected), (0, 3), "{:?}", c.problems);
-        assert!(c.problems[0].to_string().contains("resolves elsewhere"));
+        assert!(c.problems[0].to_string().contains("is a link"));
 
         // Standalone run: <OUT>/reports/<ID> redirected to a copy with matching files.
         let out = d.path().join("OUT");
@@ -1040,7 +1212,7 @@ mod tests {
         for typed in [run.join("logs"), swap_case(&run.join("logs"), 2)] {
             let c = verify_recorded_outputs(&typed, &audit);
             assert_eq!((c.verified, c.rejected), (0, 3), "{:?}", c.problems);
-            assert!(c.problems[0].to_string().contains("resolves elsewhere"));
+            assert!(c.problems[0].to_string().contains("is a link"));
         }
 
         // Standalone run: <OUT>/reports/<ID> is a junction; the log path is typed in upper case.
@@ -1057,7 +1229,7 @@ mod tests {
                             "details": {"files": {"statistics.json": {"sha256": sha(b"s")}}}})];
         let c = verify_recorded_outputs(&swap_case(&out.join("logs").join(id), 2), &a);
         assert_eq!((c.verified, c.rejected), (0, 1), "{:?}", c.problems);
-        assert!(c.problems[0].to_string().contains("resolves elsewhere"));
+        assert!(c.problems[0].to_string().contains("is a link"));
     }
 
     #[test]
@@ -1133,11 +1305,7 @@ mod tests {
         std::os::unix::fs::symlink(d.path().join("s"), &p).unwrap();
         let c = verify_recorded_outputs(&run.join("logs"), &audit);
         assert_eq!(c.rejected, 1);
-        assert!(
-            c.problems[0]
-                .to_string()
-                .contains("resolves outside the run folder")
-        );
+        assert!(c.problems[0].to_string().contains("is a link"));
     }
 
     #[cfg(windows)]
@@ -1163,11 +1331,7 @@ mod tests {
         }
         let c = verify_recorded_outputs(&run.join("logs"), &audit);
         assert_eq!((c.rejected, c.verified), (1, 2), "{:?}", c.problems);
-        assert!(
-            c.problems[0]
-                .to_string()
-                .contains("resolves outside the run folder")
-        );
+        assert!(c.problems[0].to_string().contains("is a link"));
     }
 
     #[test]

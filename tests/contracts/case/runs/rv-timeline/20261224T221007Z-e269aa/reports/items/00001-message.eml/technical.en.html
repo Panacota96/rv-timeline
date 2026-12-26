@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technical review — message.eml</title><style>:root { --ink:#0D1117; --muted:#475467; --line:#E4E7EC; --accent:#2A5CFF; --violet:#6B00FF; --cyan:#00E5FF; --night:#0D1117; --night2:#1A1F26; --mist:#E6E6E6; --soft:#F5F7FB; --bg:#FFFFFF; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.55 "Segoe UI", "Inter", system-ui, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 32px 16px 56px; }
+.band { background: linear-gradient(135deg, var(--night) 0%, var(--night2) 70%); color: var(--mist); border-bottom: 3px solid; border-image: linear-gradient(90deg, var(--accent), var(--violet), var(--cyan)) 1; }
+.band .inner { max-width: 920px; margin: 0 auto; padding: 14px 16px; display:flex; align-items:center; gap:14px; }
+.band .word { font-weight:800; letter-spacing:.22em; font-size:15px; }
+.band .desc { font-size:10.5px; letter-spacing:.14em; color: var(--cyan); }
+header { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 22px; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.mark { font-weight:800; letter-spacing:.18em; color:var(--accent); font-size:12px; }
+.tagline { font-style: italic; color: var(--muted); }
+.sign { margin-top: 28px; display:grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.sign div { border-top: 1px solid var(--ink); padding-top: 6px; font-size: 12px; color: var(--muted); min-height: 40px; }
+table.blank td { height: 34px; }
+h1 { font-size: 22px; margin: 6px 0 2px; }
+h2 { font-size: 16px; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.meta { font-size: 13px; color: var(--muted); text-align:right; }
+table { width:100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+th, td { text-align:left; vertical-align:top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; background: var(--soft); }
+.mono { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-size: 12px; word-break: break-all; }
+.badge { color:#fff; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 700; }
+.sev-high { background:#B42318; } .sev-medium { background:#B54708; } .sev-low { background:#2A5CFF; } .sev-info { background:#475467; }
+.finding { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:10px 0; break-inside: avoid; }
+.kv { display:grid; grid-template-columns: 210px 1fr; gap: 4px 12px; font-size: 13px; }
+.kv div:nth-child(odd) { color: var(--muted); }
+.status { font-size: 20px; font-weight: 700; padding: 14px 16px; border-left: 5px solid var(--accent); background: var(--soft); }
+.status-problem { border-color:#B42318; } .status-attention { border-color:#B54708; } .status-ok { border-color:#067647; }
+.note { padding: 10px 12px; background:#FFFAEB; border:1px solid #FEDF89; border-radius:8px; }
+footer { margin-top: 36px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+@media (max-width: 640px) { .kv { grid-template-columns: 1fr; } .meta { text-align:left; } }
+@media print { main { padding: 0; } .band { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style></head>
+<body><div class="band"><div class="inner"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="44" height="44" role="img" aria-label="RV">
+  <defs><linearGradient id="rvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A5CFF"/><stop offset=".55" stop-color="#4D23FF"/><stop offset="1" stop-color="#6B00FF"/></linearGradient></defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0D1117" stroke="url(#rvg)" stroke-width="4"/>
+  <text x="32" y="41" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="26" fill="#E6E6E6">RV</text>
+  <rect x="18" y="47" width="28" height="3" rx="1.5" fill="#00E5FF"/>
+</svg>
+<div><div class="word">RAKVOR</div><div class="desc">FORENSICS | INCIDENT RESPONSE | SECURITY</div></div></div></div>
+<main>
+<header>
+  <div><h1>Technical review</h1><div>message.eml</div></div>
+  <div class="meta">
+    <div>Run ID: <strong>20261224T221007Z-e269aa</strong></div>
+    <div>Item #1</div>
+    <div>Evidence ID: <strong>E0001</strong></div>
+    <div>Case: SAMPLE-1</div>
+    <div>Display zone: <strong>UTC</strong></div>
+  </div>
+</header>
+
+<div class="kv">
+  <div>Path</div><div class="mono">C:\rakvor-contracts\evidence\message.eml</div>
+  <div>Size (bytes)</div><div>297</div>
+  <div>Events</div><div>4 events from rv-hashinv, rv-mailauth, from 2026-11-02T09:00:00Z to 2026-12-24T22:10:03Z (UTC).</div>
+  
+  <div>Status</div><div>No issues found</div>
+  <div>Case</div><div>SAMPLE-1</div>
+  <div>Evidence ID</div><div class="mono">E0001</div>
+  <div>Case registry</div><div>None</div>
+  <div>Registered at intake (UTC)</div><div>2026-12-24T22:10:03.988Z</div>
+</div>
+
+<h2>Hashes</h2>
+<table><tr><th>Hash algorithms</th><th>Hex</th></tr>
+<tr><td>sha256</td><td class="mono">51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96</td></tr>
+</table>
+
+<h2>Findings</h2>
+<p>None</p>
+
+<h2>Events</h2>
+<table><tr><th>UTC</th><th>Display zone time (UTC)</th><th>Kind</th><th>Original value</th><th>Source</th></tr>
+<tr><td class="mono">2026-11-02T09:00:00Z</td><td>2026-11-02 09:00:00 UTC</td><td>Email Date header</td><td class="mono">Mon, 02 Nov 2026 09:00:00 +0000</td><td>rv-mailauth · <span class="mono">20261224T221005Z-2a52a8 · reports&#x2f;items&#x2f;00001-message.eml&#x2f;headers.json &#x2f;headers&#x2f;date_raw</span></td></tr><tr><td class="mono">2026-11-02T09:30:00Z</td><td>2026-11-02 09:30:00 UTC</td><td>File modified (file system)</td><td class="mono">2026-11-02T09:30:00Z</td><td>rv-hashinv · <span class="mono">20261224T221003Z-8c4069 · logs&#x2f;audit.jsonl line:5&#x2f;details&#x2f;modified_utc</span></td></tr><tr><td class="mono">2026-11-02T09:30:00Z</td><td>2026-11-02 09:30:00 UTC</td><td>File modified (file system)</td><td class="mono">2026-11-02T09:30:00Z</td><td>rv-mailauth · <span class="mono">20261224T221005Z-2a52a8 · logs&#x2f;audit.jsonl line:6&#x2f;details&#x2f;modified_utc</span></td></tr><tr><td class="mono">2026-12-24T22:10:03.988Z</td><td>2026-12-24 22:10:03.988 UTC</td><td>Evidence registered in the case</td><td class="mono">2026-12-24T22:10:03.988Z</td><td>rv-hashinv · <span class="mono">20261224T221003Z-8c4069 · reports&#x2f;items&#x2f;00001-message.eml&#x2f;technical.json &#x2f;case&#x2f;intake_utc</span></td></tr>
+</table>
+
+
+
+<h2>Method</h2>
+<p>The runs of the other Rakvor tools in the case folder were checked (audit chain, digests of their outputs) before any output was read. Each time they recorded was placed on one timeline in UTC, keeping its original wording and offset; times without a zone were flagged, never converted. The times were then compared across sources. Every action was written to a hash-chained audit log.</p>
+
+<h2>Audit trail</h2>
+<div class="kv">
+  <div>Audit entries</div><div>#14 – #14</div>
+  <div>Log folder</div><div class="mono">case\runs\rv-timeline\20261224T221007Z-e269aa\logs</div>
+</div>
+
+<h2>Limitations</h2>
+<ul><li>Times recorded without a time zone are placed as if they were UTC and shown as written; they are never converted, so their true instant may differ by up to 14 hours.</li><li>Cross-source comparisons tolerate 300 s of difference; smaller disagreements between clocks are not reported.</li><li>In this version the only sources are the audited outputs of Rakvor tool runs in the case folder; times those tools did not extract (other logs, other devices) are not in the timeline.</li><li>Each reader supports the tool output versions it was written for; runs of other versions are left out and listed, never guessed.</li><li>A timeline without signals does not prove that the times are true; it shows that the sources read agree within the tolerance.</li><li>A trusted timestamp proves the audit log existed in this exact form at the stated time; it does not prove that the examined copy matches the original source.</li></ul>
+<footer><div class="tagline">We uncover the hidden. We reconstruct what happened. We protect what matters.</div>Generated by rv-timeline 0.5.0 · 20261224T221007Z-e269aa · This PDF is not digitally signed.</footer>
+</main></body></html>

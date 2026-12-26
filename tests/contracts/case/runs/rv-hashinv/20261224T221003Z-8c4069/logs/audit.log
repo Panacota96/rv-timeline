@@ -1,0 +1,12 @@
+2026-12-24T22:10:03.981Z  #00001  run_started          algorithms=sha256 case_dir=case case_id=SAMPLE-1 evidence_ids= frontend=cli input_list=null inputs=evidence jurisdiction=fr langs=en out_dir=rakvor-out recursive=false sign_cert=null tool=rv-hashinv tsa_url=null version=0.7.1
+2026-12-24T22:10:03.982Z  #00002  case_linked          case_created=true case_dir=case case_id=SAMPLE-1 case_log_head_at_start=ffd7bfc862820dad8ab00470657c927a4208126a9bf8cb3e98012e172131e9e0 case_log_seq_at_start=2 jurisdiction=fr registry_items=0 registry_sha256=null requested_jurisdiction=fr role=intake run_dir=runs/rv-hashinv/20261224T221003Z-8c4069
+2026-12-24T22:10:03.984Z  #00003  environment_recorded environment.json  sha256=88c517446d2a7346dc8de140180a2993709b3600c10f4e633eab0830da2e5a60
+2026-12-24T22:10:03.986Z  #00004  inputs_resolved      bytes=297 items=1
+2026-12-24T22:10:03.986Z  #00005  item_started         C:\rakvor-contracts\evidence\message.eml  index=1 modified_utc=2026-11-02T09:30:00Z size=297
+2026-12-24T22:10:03.987Z  #00006  item_hashed          C:\rakvor-contracts\evidence\message.eml  bytes_read=297 index=1 mtime_unchanged=true
+2026-12-24T22:10:03.987Z  #00007  item_analyzed        C:\rakvor-contracts\evidence\message.eml  detected_type=null extension=eml findings= index=1 status=ok
+2026-12-24T22:10:03.991Z  #00008  evidence_registered  C:\rakvor-contracts\evidence\message.eml  case_log_seq=3 evidence_id=E0001 index=1 new=true registry_sha256=4810ec9003ed630cebc4a04c897ab60f01376cac655c731e01b6db105072ebff
+2026-12-24T22:10:03.992Z  #00009  hash_register_written hashes.csv  sha256=fe1b4b65bbb7817863ec904cd127ea015d129b3be86b002a17f25759093f6ac6
+2026-12-24T22:10:04.004Z  #00010  item_reports_written C:\rakvor-contracts\evidence\message.eml  folder=items/00001-message.eml
+2026-12-24T22:10:04.007Z  #00011  statistics_report_written 
+2026-12-24T22:10:04.007Z  #00012  run_finished         bytes=297 cancelled=false elapsed_ms=27 errors=0 high=0 info=0 items=1 low=0 medium=0

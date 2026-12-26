@@ -1,0 +1,18 @@
+{
+  "dkim": {
+    "arc": {
+      "instances": 0,
+      "reason": null,
+      "result": "none"
+    },
+    "evaluated": true,
+    "key_file": null,
+    "key_file_problems": [],
+    "key_file_sha256": null,
+    "keys_loaded": 0,
+    "mode": "offline",
+    "not_evaluated_reason": null,
+    "signatures": []
+  },
+  "schema": "rv-mailauth.dkim/1"
+}

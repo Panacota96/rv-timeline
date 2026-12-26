@@ -1,0 +1,20 @@
+{
+  "items": [
+    {
+      "evidence_id": "E0001",
+      "hashes": {
+        "sha256": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96"
+      },
+      "path": "C:\\rakvor-contracts\\evidence\\message.eml",
+      "registered_by": {
+        "audit_seq": 6,
+        "run_id": "20261224T221003Z-8c4069",
+        "tool": "rv-hashinv",
+        "version": "0.7.1"
+      },
+      "registered_utc": "2026-12-24T22:10:03.988Z",
+      "size": 297
+    }
+  ],
+  "schema": "rakvor.registry/1"
+}

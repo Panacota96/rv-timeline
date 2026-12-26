@@ -189,7 +189,6 @@ desconocidas, `--from`/`--to` no RFC 3339 o invertidos, o `--max-events 0`.
    ```text
    OK  67 entries, chain intact: case\runs\rv-timeline\20261127T100700Z-db4b06\logs\audit.jsonl
        truncation: the final entry #67 is anchored by the case log (run_finished)
-       review log: none
        outputs: 237 verified of 237 recorded (sha256)
    ```
 
@@ -219,8 +218,9 @@ certificado de la TSA nunca se comprueba.
 
    ```text
    OK  case RV-SAMPLE-001: 21 case-log entries, 21 registered items, 9 runs verified: case
-       review logs: 0 entries across the runs, all verified
        outputs: 1081 verified of 1081 recorded by the runs' audit logs
+       final case-log entry: #21 9f2c…
+       note: a case whose logs were all rewritten, or cut at the end with their run folders, cannot be told from an original: compare the final hash with a copy kept elsewhere
    ```
 
 **Qué escribe:** nada. Solo lee.
@@ -228,7 +228,10 @@ certificado de la TSA nunca se comprueba.
 **Cómo leer el resultado:** `OK` (código de salida 0) significa que el log del caso, el registro, el log de auditoría y
 el log de revisión de cada ejecución (de cada herramienta Rakvor) y cada salida registrada están intactos. Los avisos
 (por ejemplo, una ejecución todavía en curso o un elemento no accesible para `--rehash`) se imprimen pero no hacen
-fallar la comprobación. `BROKEN` (código de salida 3) lista cada comprobación fallida. El código de salida 1 significa
+fallar la comprobación. También es un problema una carpeta de ejecución que el log del caso no anuncia, o una ejecución terminada
+cuyo final falta allí. Los elementos registrados en una ruta de red se nombran, no se abren, salvo que añada
+`--allow-network-paths`: esa ruta la escribió quien creó el caso. Añada
+`--tsa-ca <archivo de CA>` para comprobar también quién emitió los sellos de tiempo; sin él, es una advertencia. `BROKEN` (código de salida 3) lista cada comprobación fallida. El código de salida 1 significa
 que la carpeta no es una carpeta de caso (no tiene `case.json`).
 
 ## Tarea 5: Agregar el sello de tiempo después de trabajar sin red
@@ -254,7 +257,6 @@ que la carpeta no es una carpeta de caso (no tiene `case.json`).
    OK  70 entries, chain intact: case\runs\rv-timeline\20261127T100728Z-0a302a\logs\audit.jsonl
        timestamp 2026-11-27T10:07:30Z by http://timestamp.digicert.com covers entry #69: TSA signature valid (signer: CN=DigiCert SHA256 RSA4096 Timestamp Responder 2026 1,O=DigiCert\, Inc.,C=US); chain not checked (pass --tsa-ca <CA bundle> to validate it)
        truncation: entries up to #69 are anchored by the case log (run_finished); 1 entry after it (timestamp_obtained) cannot be proven complete
-       review log: none
        outputs: 237 verified of 238 recorded (sha256), 1 skipped
        not re-hashed: logs/timestamp-00069.tsr (RFC 3161 token: checked by the timestamp verification)
    ```
