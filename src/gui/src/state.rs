@@ -7,7 +7,7 @@
 //!                     every view, refusal, selection ──► review.jsonl (chained to the build's run_finished)
 //! ```
 
-use crate::viewer::{Filters, TimelineView, latest_timeline_run, parse_utc};
+use crate::viewer::{Filters, TimelineView, latest_timeline_run, linked, parse_utc};
 use rv_timeline_core::model::{Severity, TimelineOptions};
 use rv_timeline_core::{
     CaseRole, Event, HashAlgo, RunConfig, TOOL_NAME, TOOL_VERSION, engine::DisplayZone, i18n,
@@ -712,7 +712,11 @@ impl GuiState {
                 self.view = None;
                 self.view_error = Some(e);
                 self.filtered.clear();
-                self.record_review(&run_dir.join("logs"), "ui_timeline_refused", details);
+                if linked(run_dir).is_some() {
+                    self.note("ui_timeline_refused", details);
+                } else {
+                    self.record_review(&run_dir.join("logs"), "ui_timeline_refused", details);
+                }
                 false
             }
         }

@@ -476,6 +476,19 @@ fn extra_files(layout: &RunLayout, recorded: &BTreeSet<String>) -> (Vec<String>,
     if let (Some(rsmf), false) = (&layout.rsmf, todo.is_empty()) {
         todo.push(("rsmf".into(), rsmf.clone()));
     }
+    // `<OUT>/reports/<RUN-ID>`: a link in the place of `<OUT>/reports` is not followed either.
+    if layout.run_dir.is_none() {
+        todo.retain(|(rel, dir)| {
+            let linked = rel != "logs"
+                && dir.parent().is_some_and(|p| {
+                    std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink())
+                });
+            if linked {
+                unlisted.push(format!("{rel} is a link, not followed"));
+            }
+            !linked
+        });
+    }
     // Beside those folders, in the run folder of a case.
     if let Some(run) = &layout.run_dir {
         match crate::casepath::list(run) {
@@ -905,6 +918,26 @@ mod tests {
             json!({"seq": 5, "action": "run_finished", "details": {}}),
         ];
         (d, run, audit)
+    }
+
+    /// Of a run outside a case, the folder above `reports/<RUN-ID>` is looked at too.
+    #[test]
+    fn a_linked_reports_folder_of_a_run_outside_a_case_is_not_listed() {
+        let d = tempfile::tempdir().unwrap();
+        let (out, far) = (d.path().join("out"), d.path().join("far"));
+        std::fs::create_dir_all(out.join("logs").join("R1")).unwrap();
+        std::fs::create_dir_all(far.join("R1")).unwrap();
+        std::fs::write(far.join("R1").join("private.txt"), "x").unwrap();
+        crate::casepath::tests::link_dir(&far, &out.join("reports"));
+        let layout = RunLayout {
+            logs: out.join("logs").join("R1"),
+            reports: Some(out.join("reports").join("R1")),
+            rsmf: None,
+            run_dir: None,
+        };
+        let (extra, unlisted) = extra_files(&layout, &BTreeSet::new());
+        assert_eq!(extra, Vec::<String>::new());
+        assert_eq!(unlisted, ["reports is a link, not followed"]);
     }
 
     #[test]

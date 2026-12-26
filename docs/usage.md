@@ -121,8 +121,7 @@ UTC window, signals that highlight their events, and each event's citation. Each
 recorded in the build's `review.jsonl` ([usage-gui.md](usage-gui.md)).
 
 A path on a network share was written by whoever created the case, so no tool opens it by itself. `verify-case`
-names it and opens it only with `--allow-network-paths`. A run that takes its evidence from the registry stops and
-says which item it is: add that file, or its folder, to the inputs.
+names it and opens it only with `--allow-network-paths`.
 
 ### 2.5 Timesketch
 

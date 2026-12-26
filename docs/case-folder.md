@@ -176,8 +176,7 @@ What `verify-case` reports besides:
 
 Nothing in a case is signed with a secret key: someone who rewrites **all** its logs, or cuts them at the end
 together with the run folders, leaves a case that verifies. The output says so every time and prints the final
-hash of the case log: write it down outside the case (in the minutes, for example) and compare it later. A run does
-not open a registered network or device path by itself either: add the file, or its folder, to the inputs.
+hash of the case log: write it down outside the case (in the minutes, for example) and compare it later.
 
 `rv-timeline build` applies the check of `verify-log` to every run it reads, like RV Report: a run with an output
 that was edited or deleted, a printed report included, is left out and named.

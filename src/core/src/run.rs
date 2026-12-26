@@ -1211,7 +1211,16 @@ fn read_files_register(case_dir: &Path, runs: &[RunRef], algos: &[HashAlgo]) -> 
     let mut out = Vec::new();
     for rel in rels {
         let path = rel.split('/').fold(base.clone(), |p, c| p.join(c));
-        if crate::casepath::without_links(&base, &rel).is_err() || !path.is_file() {
+        if let Err(error) = crate::casepath::without_links(&base, &rel) {
+            out.push(RegisterRow {
+                path,
+                size: 0,
+                hashes: vec![],
+                error,
+            });
+            continue;
+        }
+        if !path.is_file() {
             continue;
         }
         let row = match File::open(&path).and_then(|f| hash_reader(f, algos, |_| true)) {
@@ -1365,7 +1374,10 @@ fn timeline_pipeline(
             cancelled = true;
             break;
         }
-        let skip = if r.tool == cfg.tool_name {
+        // A run that is refused is never skipped by the tool name it claims.
+        let skip = if crate::readers::refused(&case_dir, &r).is_some() {
+            None
+        } else if r.tool == cfg.tool_name {
             Some("self")
         } else if VERIFICATION_TOOLS.contains(&r.tool.as_str()) {
             // RV Hub's runs verify the case; they hold no events, so they are not a source (and not "excluded").

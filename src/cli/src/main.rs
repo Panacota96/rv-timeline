@@ -3,6 +3,7 @@
 
 use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
 use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
+use rv_timeline_core::casepath::printable;
 use rv_timeline_core::engine::{self, DisplayZone};
 use rv_timeline_core::model::TimelineOptions;
 use rv_timeline_core::trust::{self, DEFAULT_TSA};
@@ -725,7 +726,7 @@ fn audit_facts(log_dir: &Path, own_run_id: &str) -> AuditFacts {
         };
         let d = &e["details"];
         match e["action"].as_str().unwrap_or_default() {
-            "run_excluded" => f.excluded.push(format!(
+            "run_excluded" => f.excluded.push(printable(&format!(
                 "{} ({}{}{})",
                 d["run_dir"].as_str().unwrap_or("-"),
                 d["reason"].as_str().unwrap_or("-"),
@@ -735,7 +736,7 @@ fn audit_facts(log_dir: &Path, own_run_id: &str) -> AuditFacts {
                     ": "
                 },
                 d["detail"].as_str().unwrap_or("")
-            )),
+            ))),
             // This run is in the case log too and is skipped as "self": not counted.
             "run_skipped" if d["run_id"].as_str() != Some(own_run_id) => f.skipped += 1,
             "timeline_written" => f.timeline_written = true,

@@ -119,8 +119,7 @@ La `EXIF_AFTER_INTAKE` sembrada desaparece con la ejecución excluida: sus event
 cronología.
 
 Una ruta en una carpeta compartida de red la escribió quien creó el caso, así que ninguna herramienta la abre por sí
-sola. `verify-case` la nombra y solo la abre con `--allow-network-paths`. Una ejecución que toma su evidencia del
-registro se detiene y dice de qué elemento se trata: agregue ese archivo, o su carpeta, a las entradas.
+sola. `verify-case` la nombra y solo la abre con `--allow-network-paths`.
 
 ### 2.4 Revisión en la aplicación de escritorio
 

@@ -119,8 +119,7 @@ L'`EXIF_AFTER_INTAKE` planté disparaît avec l'exécution exclue : ses événem
 chronologie.
 
 Un chemin sur un partage réseau a été écrit par la personne qui a créé l'affaire : aucun outil ne l'ouvre de lui-même.
-`verify-case` le nomme et ne l'ouvre qu'avec `--allow-network-paths`. Une exécution qui prend ses éléments dans le
-registre s'arrête et indique lequel est concerné : ajoutez ce fichier, ou son dossier, aux entrées.
+`verify-case` le nomme et ne l'ouvre qu'avec `--allow-network-paths`.
 
 ### 2.4 Examen dans l'application de bureau
 
