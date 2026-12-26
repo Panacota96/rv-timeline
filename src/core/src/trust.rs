@@ -296,8 +296,11 @@ pub fn timestamp_head(
 ) -> Result<Timestamp, String> {
     let digest = crate::hash::hex_decode(head).ok_or("bad chain head")?;
     let (gen_time, der) = request_timestamp(&digest, url)?;
+    // The request may travel over plain http: a token whose signature does not verify is not kept.
+    verify_token(&der, &digest, None)
+        .map_err(|e| format!("the token from {} does not verify: {}", url, e))?;
     let file = format!("timestamp-{:05}.tsr", seq);
-    std::fs::write(log_dir.join(&file), &der).map_err(|e| e.to_string())?;
+    write_token_file(log_dir, &file, &der)?;
     let ts = Timestamp {
         tsa: url.into(),
         gen_time,
@@ -308,9 +311,20 @@ pub fn timestamp_head(
     };
     let mut text = serde_json::to_string_pretty(&ts.to_json()).expect("json");
     text.push('\n');
-    std::fs::write(log_dir.join(format!("timestamp-{:05}.json", seq)), text)
-        .map_err(|e| e.to_string())?;
+    write_token_file(
+        log_dir,
+        &format!("timestamp-{:05}.json", seq),
+        text.as_bytes(),
+    )?;
     Ok(ts)
+}
+
+/// Writes a token file beside its place and puts it there. A link at that place is refused, never written through.
+fn write_token_file(log_dir: &Path, name: &str, bytes: &[u8]) -> Result<(), String> {
+    let tag = std::process::id().to_string();
+    crate::case::Staged::new(log_dir.join(name), bytes, &tag)
+        .and_then(|s| s.commit())
+        .map_err(|e| e.to_string())
 }
 
 /// Checks the RFC 3161 tokens of the audit log at `audit_path` (see [`verify_timestamps_with`]) without trust
@@ -341,10 +355,9 @@ fn is_token_name(name: &str) -> bool {
         && !name.contains("..")
 }
 
-fn read_json(path: &Path) -> Option<Value> {
-    std::fs::read_to_string(path)
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
+/// A token or metadata file next to the log; None when it is missing, unreadable or a link (never followed).
+fn beside_log(log_dir: &Path, name: &str) -> Option<Vec<u8>> {
+    std::fs::read(crate::casepath::without_links(log_dir, name).ok()?).ok()
 }
 
 /// Checks the RFC 3161 tokens of the audit log at `audit_path`, driven by the log itself so that deleting a
@@ -463,7 +476,7 @@ pub fn verify_timestamps_with(
             continue;
         }
         let claimed = claim(&mut out, file, covers, tsa, gen_time);
-        let der = std::fs::read(log_dir.join(file)).unwrap_or_default();
+        let der = beside_log(&log_dir, file).unwrap_or_default();
         if der.is_empty() || hash_bytes(&der, HashAlgo::Sha256) != want {
             out.problems.push(format!(
                 "entry #{} records timestamp token {}, which is missing or altered",
@@ -472,7 +485,9 @@ pub fn verify_timestamps_with(
             continue;
         }
         let meta_name = format!("{}.json", &file[..file.len() - 4]);
-        match read_json(&log_dir.join(&meta_name)) {
+        match beside_log(&log_dir, &meta_name)
+            .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        {
             None => out.problems.push(format!(
                 "{}: its metadata {} is missing or unreadable (entry #{} records the token)",
                 file, meta_name, at
@@ -495,21 +510,28 @@ pub fn verify_timestamps_with(
     }
 
     // 2. and 3. Token files next to the log that no entry records.
-    let mut on_disk: Vec<String> = std::fs::read_dir(&log_dir)
-        .map(|d| {
-            d.filter_map(|e| e.ok())
-                .map(|e| e.file_name().to_string_lossy().into_owned())
-                .filter(|n| n.starts_with("timestamp-"))
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut on_disk: Vec<String> = match crate::casepath::list(&log_dir) {
+        Ok(d) => d
+            .iter()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n.starts_with("timestamp-"))
+            .collect(),
+        Err(e) => {
+            out.problems.push(format!(
+                "the log folder cannot be listed ({e}): timestamps that no entry records were not looked for"
+            ));
+            vec![]
+        }
+    };
     on_disk.sort();
     for m in on_disk.iter().filter(|n| n.ends_with(".json")) {
         let stem = &m[..m.len() - 5];
         if named.iter().any(|n| n.strip_suffix(".tsr") == Some(stem)) {
             continue;
         }
-        let Some(meta) = read_json(&log_dir.join(m)) else {
+        let Some(meta) =
+            beside_log(&log_dir, m).and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        else {
             out.problems
                 .push(format!("{}: unreadable", log_dir.join(m).display()));
             continue;
@@ -527,7 +549,7 @@ pub fn verify_timestamps_with(
         else {
             continue;
         };
-        let der = std::fs::read(log_dir.join(file)).unwrap_or_default();
+        let der = beside_log(&log_dir, file).unwrap_or_default();
         if hash_bytes(&der, HashAlgo::Sha256) != meta["token_sha256"].as_str().unwrap_or_default() {
             out.problems
                 .push(format!("{}: token file missing or altered", file));
@@ -1508,6 +1530,25 @@ mod tests {
         assert!(parse_response(b"garbage", &[0u8; 32], None).is_err());
         assert!(request_timestamp(&[0u8; 32], "file:///etc/passwd").is_err());
         assert!(request_timestamp(&[0u8; 32], "http://127.0.0.1:9/tsr").is_err());
+    }
+
+    #[test]
+    fn a_token_is_not_written_through_a_link() {
+        let d = tempfile::tempdir().unwrap();
+        let (logs, target) = (d.path().join("logs"), d.path().join("elsewhere"));
+        std::fs::create_dir(&logs).unwrap();
+        let name = "timestamp-00003.tsr";
+        write_token_file(&logs, name, b"first").unwrap();
+        // The file of an attempt that did not finish is replaced.
+        write_token_file(&logs, name, b"token").unwrap();
+        assert_eq!(std::fs::read(logs.join(name)).unwrap(), b"token");
+        assert_eq!(std::fs::read_dir(&logs).unwrap().count(), 1);
+        std::fs::remove_file(logs.join(name)).unwrap();
+        std::fs::write(&target, "evidence").unwrap();
+        if crate::casepath::tests::link_file(&target, &logs.join(name)) {
+            assert!(write_token_file(&logs, name, b"token").is_err());
+            assert_eq!(std::fs::read(&target).unwrap(), b"evidence");
+        }
     }
 
     #[test]

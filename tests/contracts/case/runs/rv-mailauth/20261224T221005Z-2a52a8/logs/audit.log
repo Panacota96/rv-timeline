@@ -1,0 +1,16 @@
+2026-12-24T22:10:05.073Z  #00001  run_started          algorithms=sha256 case_dir=case case_id=SAMPLE-1 evidence_ids=E0001 frontend=cli input_list=null inputs=C:\rakvor-contracts\evidence\message.eml jurisdiction=fr langs=en out_dir=rakvor-out recursive=false sign_cert=null tool=rv-mailauth tsa_url=null version=0.4.0
+2026-12-24T22:10:05.074Z  #00002  case_linked          case_created=false case_dir=case case_id=SAMPLE-1 case_log_head_at_start=d0a4d694dfeefd095667c7af9ffa5d007ecbaeb590d14eeea7b006f66804385a case_log_seq_at_start=5 jurisdiction=fr registry_items=1 registry_sha256=4810ec9003ed630cebc4a04c897ab60f01376cac655c731e01b6db105072ebff requested_jurisdiction=co role=analysis run_dir=runs/rv-mailauth/20261224T221005Z-2a52a8
+2026-12-24T22:10:05.091Z  #00003  environment_recorded environment.json  sha256=6090a96081160897945eea3518049d227b8598e389486dc49e8e47df07f7ba67
+2026-12-24T22:10:05.095Z  #00004  analysis_configured  clock_skew_s=300 dkim_key_file=null dkim_mode=offline extract_attachments=false isolation=worker_process isolation_requested=worker_process_of_frontend item_reports=all max_mbox_messages=50000 max_message_bytes=209715200 mbox_variant=mboxrd own_domains= worker_exe=C:\rakvor-contracts\programs\rv-mailauth.exe worker_memory_mb=1024 worker_timeout_s=120
+2026-12-24T22:10:05.095Z  #00005  inputs_resolved      bytes=297 items=1
+2026-12-24T22:10:05.096Z  #00006  item_started         C:\rakvor-contracts\evidence\message.eml  index=1 modified_utc=2026-11-02T09:30:00Z size=297
+2026-12-24T22:10:05.097Z  #00007  item_hashed          C:\rakvor-contracts\evidence\message.eml  bytes_read=297 index=1 mtime_unchanged=true
+2026-12-24T22:10:05.097Z  #00008  evidence_verified_against_case C:\rakvor-contracts\evidence\message.eml  algorithm=sha256 evidence_id=E0001 index=1 match=true matched_by=evidence_id
+2026-12-24T22:10:05.099Z  #00009  analysis_started     C:\rakvor-contracts\evidence\message.eml  index=1 isolation=worker_process message=null
+2026-12-24T22:10:06.073Z  #00010  output_written       C:\rakvor-contracts\evidence\message.eml  bytes=1030 file=items/00001-message.eml/headers.json index=1 kind=headers
+2026-12-24T22:10:06.074Z  #00011  output_written       C:\rakvor-contracts\evidence\message.eml  bytes=344 file=items/00001-message.eml/dkim.json index=1 kind=dkim
+2026-12-24T22:10:06.074Z  #00012  item_analyzed        C:\rakvor-contracts\evidence\message.eml  detected_type=Email message (RFC 5322) extension=eml findings={"code":"DKIM_NOT_SIGNED","params":{},"severity":"low"} index=1 status=attention
+2026-12-24T22:10:06.075Z  #00013  hash_register_written hashes.csv  sha256=2f7ccc52be1d2d21de14da3634b055700e2f4ee526570b4490c4265d37ed09a1
+2026-12-24T22:10:06.099Z  #00014  item_reports_written C:\rakvor-contracts\evidence\message.eml  folder=items/00001-message.eml
+2026-12-24T22:10:06.104Z  #00015  statistics_report_written 
+2026-12-24T22:10:06.104Z  #00016  run_finished         bytes=297 cancelled=false elapsed_ms=1031 errors=0 high=0 info=0 items=1 low=1 medium=0

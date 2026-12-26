@@ -1,0 +1,174 @@
+{
+  "audit": {
+    "first_seq": 6,
+    "last_seq": 12
+  },
+  "case": {
+    "case_dir": "case",
+    "case_id": "SAMPLE-1",
+    "intake_utc": "2026-12-24T22:10:03.988Z",
+    "role": "analysis",
+    "status": "verified"
+  },
+  "derived_from": null,
+  "email": {
+    "kind": "eml",
+    "mbox": null,
+    "message": {
+      "attachments": [],
+      "attachments_total": 0,
+      "bytes": 297,
+      "dkim": {
+        "arc": {
+          "instances": 0,
+          "reason": null,
+          "result": "none"
+        },
+        "evaluated": true,
+        "key_file": null,
+        "key_file_problems": [],
+        "key_file_sha256": null,
+        "keys_loaded": 0,
+        "mode": "offline",
+        "not_evaluated_reason": null,
+        "signatures": []
+      },
+      "headers": {
+        "auth_results": [],
+        "date_raw": "Mon, 02 Nov 2026 09:00:00 +0000",
+        "date_timestamp": 1793610000,
+        "date_tz_offset_min": 0,
+        "date_utc": "2026-11-02T09:00:00Z",
+        "from": [
+          {
+            "address": "ana@example.org",
+            "domain": "example.org",
+            "name": "Ana Example"
+          }
+        ],
+        "header_count": 7,
+        "hops": [],
+        "hops_total": 0,
+        "kind": "eml",
+        "message_id": "1@example.org",
+        "mime_parts": 1,
+        "msg": null,
+        "recipients": [
+          {
+            "address": "luis@example.net",
+            "domain": "example.net",
+            "name": "Luis Example"
+          }
+        ],
+        "recipients_total": 1,
+        "reply_to": [],
+        "return_path": null,
+        "sender": null,
+        "structure_problems": [],
+        "subject": "Synthetic message"
+      },
+      "locator": {
+        "kind": "eml",
+        "mbox": null
+      },
+      "payment_terms": [],
+      "sha256": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96"
+    },
+    "message_analysis": "completed",
+    "outputs": [
+      {
+        "bytes": 1030,
+        "hashes": {
+          "sha256": "5f90544ee872a3267bbc6d773ae6e9ca59e5508937b99c30120967428a1bfa4d"
+        },
+        "kind": "headers",
+        "rel_path": "headers.json"
+      },
+      {
+        "bytes": 344,
+        "hashes": {
+          "sha256": "c7e2e5257afa9f482b7a77a0066654f078a1d4eebc7bc90db1cf0b03d60b5715"
+        },
+        "kind": "dkim",
+        "rel_path": "dkim.json"
+      }
+    ],
+    "worker": {
+      "elapsed_ms": 972,
+      "memory_mb": 1024,
+      "network": {
+        "detail": "Windows: no OS network block for the worker (a Job Object cannot restrict network access); the worker code path has no network code",
+        "isolated": false,
+        "method": "none"
+      },
+      "protocol": "rv-mailauth-worker/1",
+      "status": "completed",
+      "timeout_s": 120
+    }
+  },
+  "findings": [
+    {
+      "code": "DKIM_NOT_SIGNED",
+      "params": {},
+      "severity": "low",
+      "text": {
+        "en": {
+          "does_not_prove": "Many legitimate servers do not sign, and a missing signature is common; it proves nothing about authenticity either way.",
+          "shows": "The message carries no DKIM-Signature header.",
+          "title": "No DKIM signature"
+        }
+      }
+    }
+  ],
+  "hashes": {
+    "sha256": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96"
+  },
+  "item": {
+    "detected_type": "Email message (RFC 5322)",
+    "error": null,
+    "evidence_id": "E0001",
+    "extension": "eml",
+    "file_name": "message.eml",
+    "index": 1,
+    "modified_utc": "2026-11-02T09:30:00Z",
+    "path": "C:\\rakvor-contracts\\evidence\\message.eml",
+    "size": 297,
+    "status": "attention"
+  },
+  "limitations": [
+    "DKIM_NEEDS_KEY_AT_SENDING_TIME",
+    "MISSING_SIGNATURE_PROVES_NOTHING",
+    "MSG_MAY_LACK_TRANSPORT_HEADERS",
+    "BEC_HEURISTICS_FALSE_POSITIVES",
+    "HEADERS_ARE_CLAIMS",
+    "MBOX_ESCAPING_AMBIGUOUS",
+    "CLEAN_RESULT_IS_NOT_AUTHENTICITY",
+    "TIMESTAMPS_FROM_FILESYSTEM",
+    "SIGNATURE_TABLE_LIMITED",
+    "TIMESTAMP_PROVES_EXISTENCE_ONLY"
+  ],
+  "run": {
+    "actor": "Sample examiner",
+    "algorithms": [
+      "sha256"
+    ],
+    "cancelled": false,
+    "case_id": "SAMPLE-1",
+    "elapsed_ms": 1003,
+    "finished_utc": "2026-12-24T22:10:06.075Z",
+    "frontend": "cli",
+    "jurisdiction": "fr",
+    "langs": [
+      "en"
+    ],
+    "pdf_signed_by": null,
+    "pdf_signer_certificate_sha256": null,
+    "run_id": "20261224T221005Z-2a52a8",
+    "started_utc": "2026-12-24T22:10:05.072Z"
+  },
+  "schema": "rakvor.item-technical/1",
+  "tool": {
+    "name": "rv-mailauth",
+    "version": "0.4.0"
+  }
+}

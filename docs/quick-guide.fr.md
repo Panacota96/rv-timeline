@@ -190,7 +190,6 @@ inconnu, `--from`/`--to` hors RFC 3339 ou inversés, ou `--max-events 0`.
    ```text
    OK  67 entries, chain intact: case\runs\rv-timeline\20261127T100700Z-db4b06\logs\audit.jsonl
        truncation: the final entry #67 is anchored by the case log (run_finished)
-       review log: none
        outputs: 237 verified of 237 recorded (sha256)
    ```
 
@@ -220,8 +219,9 @@ journal ou le fichier `--tsa-ca` ne peut pas être lu. La révocation du certifi
 
    ```text
    OK  case RV-SAMPLE-001: 21 case-log entries, 21 registered items, 9 runs verified: case
-       review logs: 0 entries across the runs, all verified
        outputs: 1081 verified of 1081 recorded by the runs' audit logs
+       final case-log entry: #21 9f2c…
+       note: a case whose logs were all rewritten, or cut at the end with their run folders, cannot be told from an original: compare the final hash with a copy kept elsewhere
    ```
 
 **Ce qu'elle écrit :** rien. Elle lit seulement.
@@ -229,7 +229,10 @@ journal ou le fichier `--tsa-ca` ne peut pas être lu. La révocation du certifi
 **Comment lire le résultat :** `OK` (code de sortie 0) signifie que le journal de l'affaire, le registre, le journal
 d'audit et le journal de consultation de chaque exécution (de chaque outil Rakvor) et chaque sortie consignée sont
 intacts. Les avertissements (par exemple une exécution encore en cours, ou un élément inaccessible pour `--rehash`)
-sont affichés mais ne font pas échouer le contrôle. `BROKEN` (code de sortie 3) liste chaque contrôle en échec. Le code
+sont affichés mais ne font pas échouer le contrôle. Un dossier d'exécution que le journal de l'affaire n'annonce pas, ou une exécution terminée
+dont la fin y manque, est aussi un problème. Les éléments enregistrés sur un chemin réseau sont nommés, pas ouverts,
+sauf si vous ajoutez `--allow-network-paths` : ce chemin a été écrit par la personne qui a créé l'affaire. Ajoutez
+`--tsa-ca <fichier de CA>` pour vérifier aussi qui a émis les horodatages ; sans lui, c'est un avertissement. `BROKEN` (code de sortie 3) liste chaque contrôle en échec. Le code
 de sortie 1 signifie que le dossier n'est pas un dossier d'affaire (pas de `case.json`).
 
 ## Tâche 5 : Ajouter l'horodatage après un travail hors ligne
@@ -256,7 +259,6 @@ de sortie 1 signifie que le dossier n'est pas un dossier d'affaire (pas de `case
    OK  70 entries, chain intact: case\runs\rv-timeline\20261127T100728Z-0a302a\logs\audit.jsonl
        timestamp 2026-11-27T10:07:30Z by http://timestamp.digicert.com covers entry #69: TSA signature valid (signer: CN=DigiCert SHA256 RSA4096 Timestamp Responder 2026 1,O=DigiCert\, Inc.,C=US); chain not checked (pass --tsa-ca <CA bundle> to validate it)
        truncation: entries up to #69 are anchored by the case log (run_finished); 1 entry after it (timestamp_obtained) cannot be proven complete
-       review log: none
        outputs: 237 verified of 238 recorded (sha256), 1 skipped
        not re-hashed: logs/timestamp-00069.tsr (RFC 3161 token: checked by the timestamp verification)
    ```

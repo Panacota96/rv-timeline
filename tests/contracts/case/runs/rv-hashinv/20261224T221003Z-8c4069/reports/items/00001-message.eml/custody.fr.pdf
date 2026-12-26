@@ -1,0 +1,160 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [7 0 R 9 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Title (Fiche de tra\347abilit\351 des scell\351s \227 preuve num\351rique \(France\)) /Producer (rv-hashinv 0.7.1) /Creator (rv-hashinv 0.7.1) /CreationDate (D:20261224221004Z) >>
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 6665 >>
+stream
+0.051 0.067 0.090 rg 0 780.00 595 62 re f
+0.165 0.361 1.000 rg 0.00 777.80 198.33 2.2 re f
+0.420 0.000 1.000 rg 198.33 777.80 198.33 2.2 re f
+0.000 0.898 1.000 rg 396.67 777.80 198.33 2.2 re f
+0.102 0.122 0.149 rg 0.165 0.361 1.000 RG 1.6 w 50 790 42 42 re B
+0.902 0.902 0.902 rg BT /F2 17 Tf 58.50 805.00 Td (RV) Tj ET
+0.000 0.898 1.000 rg 60.00 798.00 22 2 re f
+0.902 0.902 0.902 rg BT /F2 13 Tf 4 Tc 106.00 812.00 Td (RAKVOR) Tj ET 0 Tc
+0.000 0.898 1.000 rg BT /F1 7.5 Tf 106.00 799.00 Td (INVESTIGATION NUM\311RIQUE | R\311PONSE AUX INCIDENTS | S\311CURIT\311) Tj ET
+0.051 0.067 0.090 rg BT /F2 18 Tf 50.00 719.70 Td (Fiche de tra\347abilit\351 des scell\351s \227 preuve num\351rique) Tj ET
+0.051 0.067 0.090 rg BT /F2 18 Tf 50.00 695.40 Td (\(France\)) Tj ET
+0.278 0.329 0.404 rg BT /F1 10 Tf 50.00 681.90 Td (Juridiction: France \(scell\351\) \267 ID d'ex\351cution: 20261224T221003Z-8c4069) Tj ET
+0.165 0.361 1.000 RG 2 w 50 673.90 m 545 673.90 l S
+0.710 0.280 0.030 rg BT /F2 9.5 Tf 58.00 651.08 Td (\311tabli dans le cadre d'une expertise judiciaire \(Code de proc\351dure p\351nale, art. 156 et suivants\) ; le num\351ro) Tj ET
+0.710 0.280 0.030 rg BT /F2 9.5 Tf 58.00 638.25 Td (de scell\351 est celui du scell\351 judiciaire.) Tj ET
+0.278 0.329 0.404 rg BT /F1 9 Tf 50.00 620.10 Td (R\351f\351rence de l'affaire / proc\351dure) Tj ET
+0.051 0.067 0.090 rg BT /F1 9 Tf 215.00 620.10 Td (SAMPLE-1) Tj ET
+0.278 0.329 0.404 rg BT /F1 9 Tf 50.00 604.95 Td (Num\351ro de scell\351) Tj ET
+0.051 0.067 0.090 rg BT /F1 9 Tf 215.00 604.95 Td (E0001) Tj ET
+0.278 0.329 0.404 rg BT /F1 9 Tf 50.00 589.80 Td (Enregistr\351 \340 la r\351ception \(UTC\)) Tj ET
+0.051 0.067 0.090 rg BT /F1 9 Tf 215.00 589.80 Td (2026-12-24T22:10:03.988Z) Tj ET
+0.278 0.329 0.404 rg BT /F1 9 Tf 50.00 574.65 Td (Description de l'\351l\351ment) Tj ET
+0.051 0.067 0.090 rg BT /F1 9 Tf 215.00 574.65 Td (message.eml \267 297 bytes \267 inconnu) Tj ET
+0.278 0.329 0.404 rg BT /F1 9 Tf 50.00 559.50 Td (Emplacement \(chemin\) de la copie) Tj ET
+0.278 0.329 0.404 rg BT /F1 9 Tf 50.00 547.35 Td (examin\351e) Tj ET
+0.051 0.067 0.090 rg BT /F3 8 Tf 215.00 559.50 Td (C:\\rakvor-contracts\\evidence\\message.eml) Tj ET
+0.051 0.067 0.090 rg BT /F2 12 Tf 50.00 518.15 Td (Valeurs d'int\351grit\351) Tj ET
+0.894 0.906 0.925 RG 0.6 w 50 514.15 m 545 514.15 l S
+0.278 0.329 0.404 rg BT /F1 9 Tf 50.00 498.00 Td (sha256) Tj ET
+0.051 0.067 0.090 rg BT /F3 8 Tf 215.00 498.00 Td (51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96) Tj ET
+0.051 0.067 0.090 rg BT /F2 12 Tf 50.00 468.80 Td (Op\351rations r\351alis\351es avec cet outil) Tj ET
+0.894 0.906 0.925 RG 0.6 w 50 464.80 m 545 464.80 l S
+0.051 0.067 0.090 rg BT /F1 9.5 Tf 50.00 449.97 Td (Calcul d'empreintes et analyse en lecture seule avec rv-hashinv 0.7.1, ex\351cution 20261224T221003Z-8c4069, de) Tj ET
+0.051 0.067 0.090 rg BT /F1 9.5 Tf 50.00 437.15 Td (2026-12-24T22:10:03.980Z \340 2026-12-24T22:10:03.993Z \(UTC\). Entr\351es d'audit n\260 5\2267.) Tj ET
+0.278 0.329 0.404 rg BT /F1 9 Tf 50.00 420.00 Td (Expert) Tj ET
+0.051 0.067 0.090 rg BT /F1 9 Tf 215.00 420.00 Td (Sample examiner) Tj ET
+0.051 0.067 0.090 rg BT /F2 12 Tf 50.00 390.80 Td (Transferts de possession) Tj ET
+0.894 0.906 0.925 RG 0.6 w 50 386.80 m 545 386.80 l S
+0.278 0.329 0.404 RG 0.5 w 50.00 359.30 80.00 25.50 re S
+0.278 0.329 0.404 rg BT /F1 7.5 Tf 53.00 375.05 Td (Date et heure) Tj ET
+0.278 0.329 0.404 RG 0.5 w 130.00 359.30 120.00 25.50 re S
+0.278 0.329 0.404 rg BT /F1 7.5 Tf 133.00 375.05 Td (Remis par \(nom, pi\350ce d'identit\351,) Tj ET
+0.278 0.329 0.404 rg BT /F1 7.5 Tf 133.00 365.30 Td (signature\)) Tj ET
+0.278 0.329 0.404 RG 0.5 w 250.00 359.30 120.00 25.50 re S
+0.278 0.329 0.404 rg BT /F1 7.5 Tf 253.00 375.05 Td (Re\347u par \(nom, pi\350ce d'identit\351,) Tj ET
+0.278 0.329 0.404 rg BT /F1 7.5 Tf 253.00 365.30 Td (signature\)) Tj ET
+0.278 0.329 0.404 RG 0.5 w 370.00 359.30 80.00 25.50 re S
+0.278 0.329 0.404 rg BT /F1 7.5 Tf 373.00 375.05 Td (Motif) Tj ET
+0.278 0.329 0.404 RG 0.5 w 450.00 359.30 95.00 25.50 re S
+0.278 0.329 0.404 rg BT /F1 7.5 Tf 453.00 375.05 Td (\311tat du conditionnement /) Tj ET
+0.278 0.329 0.404 rg BT /F1 7.5 Tf 453.00 365.30 Td (support) Tj ET
+0.278 0.329 0.404 RG 0.5 w 50.00 329.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 130.00 329.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 250.00 329.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 370.00 329.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 450.00 329.30 95.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 50.00 299.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 130.00 299.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 250.00 299.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 370.00 299.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 450.00 299.30 95.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 50.00 269.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 130.00 269.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 250.00 269.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 370.00 269.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 450.00 269.30 95.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 50.00 239.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 130.00 239.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 250.00 239.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 370.00 239.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 450.00 239.30 95.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 50.00 209.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 130.00 209.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 250.00 209.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 370.00 209.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 450.00 209.30 95.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 50.00 179.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 130.00 179.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 250.00 179.30 120.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 370.00 179.30 80.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 450.00 179.30 95.00 30.00 re S
+0.051 0.067 0.090 rg BT /F2 12 Tf 50.00 147.10 Td (Observations) Tj ET
+0.894 0.906 0.925 RG 0.6 w 50 143.10 m 545 143.10 l S
+0.278 0.329 0.404 RG 0.5 w 50.00 125.35 495.00 15.75 re S
+0.278 0.329 0.404 rg BT /F1 7.5 Tf 53.00 131.35 Td () Tj ET
+0.278 0.329 0.404 RG 0.5 w 50.00 95.35 495.00 30.00 re S
+0.278 0.329 0.404 RG 0.5 w 50.00 65.35 495.00 30.00 re S
+0.894 0.906 0.925 RG 0.6 w 50 44 m 545 44 l S
+0.278 0.329 0.404 rg BT /F1 7.5 Tf 50 32 Td (G\351n\351r\351 par rv-hashinv 0.7.1 \267 20261224T221003Z-8c4069  \227  Page 1 sur 2) Tj ET
+0.278 0.329 0.404 rg BT /F1 6.8 Tf 50 22 Td (Nous r\351v\351lons ce qui est cach\351. Nous reconstituons ce qui s'est pass\351. Nous prot\351geons ce qui compte.) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 1269 >>
+stream
+0.051 0.067 0.090 rg 0 780.00 595 62 re f
+0.165 0.361 1.000 rg 0.00 777.80 198.33 2.2 re f
+0.420 0.000 1.000 rg 198.33 777.80 198.33 2.2 re f
+0.000 0.898 1.000 rg 396.67 777.80 198.33 2.2 re f
+0.102 0.122 0.149 rg 0.165 0.361 1.000 RG 1.6 w 50 790 42 42 re B
+0.902 0.902 0.902 rg BT /F2 17 Tf 58.50 805.00 Td (RV) Tj ET
+0.000 0.898 1.000 rg 60.00 798.00 22 2 re f
+0.902 0.902 0.902 rg BT /F2 13 Tf 4 Tc 106.00 812.00 Td (RAKVOR) Tj ET 0 Tc
+0.000 0.898 1.000 rg BT /F1 7.5 Tf 106.00 799.00 Td (INVESTIGATION NUM\311RIQUE | R\311PONSE AUX INCIDENTS | S\311CURIT\311) Tj ET
+0.051 0.067 0.090 RG 0.6 w 50.00 706.00 m 287.50 706.00 l S
+0.278 0.329 0.404 rg BT /F1 8 Tf 50.00 695.00 Td (Expert: Sample examiner \227 Signature) Tj ET
+0.051 0.067 0.090 RG 0.6 w 307.50 706.00 m 545.00 706.00 l S
+0.278 0.329 0.404 rg BT /F1 8 Tf 307.50 695.00 Td (Re\347u par \(nom, pi\350ce d'identit\351, signature\) \227 Signature) Tj ET
+0.894 0.906 0.925 RG 0.6 w 50 44 m 545 44 l S
+0.278 0.329 0.404 rg BT /F1 7.5 Tf 50 32 Td (G\351n\351r\351 par rv-hashinv 0.7.1 \267 20261224T221003Z-8c4069  \227  Page 2 sur 2) Tj ET
+0.278 0.329 0.404 rg BT /F1 6.8 Tf 50 22 Td (Nous r\351v\351lons ce qui est cach\351. Nous reconstituons ce qui s'est pass\351. Nous prot\351geons ce qui compte.) Tj ET
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000326 00000 n 
+0000000421 00000 n 
+0000000620 00000 n 
+0000000766 00000 n 
+0000007482 00000 n 
+0000007629 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R /Info 6 0 R >>
+startxref
+8950
+%%EOF

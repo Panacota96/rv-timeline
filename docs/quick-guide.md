@@ -177,7 +177,6 @@ display zone, `--from`/`--to` not RFC 3339 or reversed, or `--max-events 0`.
    ```text
    OK  67 entries, chain intact: case\runs\rv-timeline\20261127T100700Z-db4b06\logs\audit.jsonl
        truncation: the final entry #67 is anchored by the case log (run_finished)
-       review log: none
        outputs: 237 verified of 237 recorded (sha256)
    ```
 
@@ -205,15 +204,19 @@ log or the `--tsa-ca` file cannot be read. Revocation of the TSA certificate is 
 
    ```text
    OK  case RV-SAMPLE-001: 21 case-log entries, 21 registered items, 9 runs verified: case
-       review logs: 0 entries across the runs, all verified
        outputs: 1081 verified of 1081 recorded by the runs' audit logs
+       final case-log entry: #21 9f2c…
+       note: a case whose logs were all rewritten, or cut at the end with their run folders, cannot be told from an original: compare the final hash with a copy kept elsewhere
    ```
 
 **What it writes:** nothing. It only reads.
 
 **How to read the result:** `OK` (exit code 0) means that the case log, the registry, every run's audit log and review
 log (of every Rakvor tool) and every recorded output are intact. Warnings (for example a run still in progress, or an
-item not reachable for `--rehash`) are printed but do not fail the check. `BROKEN` (exit code 3) lists each failed
+item not reachable for `--rehash`) are printed but do not fail the check. A run folder that the case log does not announce, or a finished run whose end
+is missing there, is a problem too. Items registered on a network path are named, not opened, unless you add
+`--allow-network-paths`: whoever made the case wrote that path. Add
+`--tsa-ca <CA bundle>` to check who issued the timestamps too; without it, that is a warning. `BROKEN` (exit code 3) lists each failed
 check. Exit code 1 means that the folder is not a case folder (no `case.json`).
 
 ## Task 5: Add the timestamp after offline work
@@ -239,7 +242,6 @@ check. Exit code 1 means that the folder is not a case folder (no `case.json`).
    OK  70 entries, chain intact: case\runs\rv-timeline\20261127T100728Z-0a302a\logs\audit.jsonl
        timestamp 2026-11-27T10:07:30Z by http://timestamp.digicert.com covers entry #69: TSA signature valid (signer: CN=DigiCert SHA256 RSA4096 Timestamp Responder 2026 1,O=DigiCert\, Inc.,C=US); chain not checked (pass --tsa-ca <CA bundle> to validate it)
        truncation: entries up to #69 are anchored by the case log (run_finished); 1 entry after it (timestamp_obtained) cannot be proven complete
-       review log: none
        outputs: 237 verified of 238 recorded (sha256), 1 skipped
        not re-hashed: logs/timestamp-00069.tsr (RFC 3161 token: checked by the timestamp verification)
    ```

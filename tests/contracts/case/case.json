@@ -1,0 +1,12 @@
+{
+  "case_id": "SAMPLE-1",
+  "created_by": {
+    "actor": "Sample examiner",
+    "run_id": "20261224T221003Z-8c4069",
+    "tool": "rv-hashinv",
+    "version": "0.7.1"
+  },
+  "created_utc": "2026-12-24T22:10:03.972Z",
+  "jurisdiction": "fr",
+  "schema": "rakvor.case/1"
+}

@@ -13,6 +13,7 @@
 //! The index holds a few dozen bytes per event, so a timeline of millions of events is never parsed into memory
 //! at once: the list asks for the rows it draws. No drawing code here: everything is unit-tested headless.
 
+use rv_timeline_core::casepath::without_links;
 use rv_timeline_core::model::{
     ItemRef, Precision, RunRef, Severity, Signal, SourceRef, TimeEvent, ZoneInfo,
 };
@@ -132,7 +133,7 @@ fn safe_join(dir: &Path, rel: &str) -> Result<PathBuf, String> {
     if rel.is_empty() || p.components().any(|c| !matches!(c, Component::Normal(_))) {
         return Err(format!("{}: not a path inside the report folder", rel));
     }
-    Ok(dir.join(p))
+    without_links(dir, rel).map_err(|e| format!("{rel}: {e}"))
 }
 
 fn line_hash(bytes: &[u8]) -> u64 {
@@ -322,8 +323,8 @@ impl TimelineView {
     /// verify, the run did not finish, or statistics.json / timeline.jsonl differ from their audited digests.
     pub fn load(run_dir: &Path) -> Result<TimelineView, String> {
         let log_dir = run_dir.join("logs");
-        let report_dir = run_dir.join("reports");
-        let audit_path = log_dir.join("audit.jsonl");
+        let audit_path = without_links(run_dir, "logs/audit.jsonl")?;
+        let report_dir = without_links(run_dir, "reports")?;
         audit::verify(&audit_path)
             .map_err(|p| format!("{} does not verify: {}", audit_path.display(), p.join("; ")))?;
         let entries = read_audit(&audit_path)?;
@@ -615,11 +616,17 @@ pub fn read_audited(report_dir: &Path, f: &AuditedFile) -> Result<Vec<u8>, Strin
 
 /// The most recent finished timeline build of a case (`<CASE>/runs/rv-timeline/<RUN-ID>`), if any.
 pub fn latest_timeline_run(case_dir: &Path) -> Option<PathBuf> {
-    let dir = case_dir.join("runs").join(rv_timeline_core::TOOL_NAME);
+    let own = format!("runs/{}", rv_timeline_core::TOOL_NAME);
+    let dir = without_links(case_dir, &own).ok()?;
     let mut runs: Vec<PathBuf> = std::fs::read_dir(dir)
         .ok()?
         .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.join("logs").join("audit.jsonl").is_file())
+        .filter(|p| {
+            // A linked run folder is not followed.
+            let name = p.file_name().unwrap_or_default().to_string_lossy();
+            without_links(case_dir, &format!("{own}/{name}/logs/audit.jsonl"))
+                .is_ok_and(|a| a.is_file())
+        })
         .collect();
     runs.sort();
     runs.pop()

@@ -11,6 +11,7 @@
 pub mod analyzer;
 pub mod audit;
 pub mod case;
+pub mod casepath;
 pub mod engine;
 pub mod env;
 pub mod events;

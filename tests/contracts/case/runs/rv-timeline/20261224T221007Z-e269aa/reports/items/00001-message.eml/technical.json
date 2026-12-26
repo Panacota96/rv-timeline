@@ -1,0 +1,204 @@
+{
+  "audit": {
+    "first_seq": 14,
+    "last_seq": 14
+  },
+  "case": {
+    "case_dir": "case",
+    "case_id": "SAMPLE-1",
+    "intake_utc": "2026-12-24T22:10:03.988Z",
+    "role": "analysis",
+    "status": null
+  },
+  "findings": [],
+  "hashes": {
+    "sha256": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96"
+  },
+  "item": {
+    "detected_type": null,
+    "error": null,
+    "evidence_id": "E0001",
+    "extension": null,
+    "file_name": "message.eml",
+    "index": 1,
+    "modified_utc": null,
+    "path": "C:\\rakvor-contracts\\evidence\\message.eml",
+    "size": 297,
+    "status": "ok"
+  },
+  "limitation_params": {
+    "TIMESTAMP_PROVES_EXISTENCE_ONLY": {
+      "skew_s": "300"
+    },
+    "TL_CLEAN_IS_NOT_PROOF": {
+      "skew_s": "300"
+    },
+    "TL_CLOCK_SKEW": {
+      "skew_s": "300"
+    },
+    "TL_READER_VERSIONS": {
+      "skew_s": "300"
+    },
+    "TL_TOOL_OUTPUTS_ONLY": {
+      "skew_s": "300"
+    },
+    "TL_ZONE_UNKNOWN": {
+      "skew_s": "300"
+    }
+  },
+  "limitations": [
+    "TL_ZONE_UNKNOWN",
+    "TL_CLOCK_SKEW",
+    "TL_TOOL_OUTPUTS_ONLY",
+    "TL_READER_VERSIONS",
+    "TL_CLEAN_IS_NOT_PROOF",
+    "TIMESTAMP_PROVES_EXISTENCE_ONLY"
+  ],
+  "run": {
+    "actor": "Sample examiner",
+    "algorithms": [
+      "sha256"
+    ],
+    "cancelled": false,
+    "case_id": "SAMPLE-1",
+    "elapsed_ms": 57,
+    "finished_utc": "2026-12-24T22:10:07.549Z",
+    "frontend": "cli",
+    "jurisdiction": "fr",
+    "langs": [
+      "en"
+    ],
+    "pdf_signed_by": null,
+    "pdf_signer_certificate_sha256": null,
+    "run_id": "20261224T221007Z-e269aa",
+    "started_utc": "2026-12-24T22:10:07.492Z"
+  },
+  "schema": "rakvor.item-technical/1",
+  "timeline": {
+    "display_zone": "UTC",
+    "events": [
+      {
+        "details": {
+          "from": "ana@example.org",
+          "message_id": "1@example.org"
+        },
+        "id": "rv-mailauth:20261224T221005Z-2a52a8:E0001:mail.date:0",
+        "item": {
+          "evidence_id": "E0001",
+          "path": "C:\\rakvor-contracts\\evidence\\message.eml",
+          "sha256": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96",
+          "sub": ""
+        },
+        "kind": "mail.date",
+        "offset_min": 0,
+        "original": "Mon, 02 Nov 2026 09:00:00 +0000",
+        "precision": "second",
+        "source": {
+          "file": "reports/items/00001-message.eml/headers.json",
+          "file_sha256": "5f90544ee872a3267bbc6d773ae6e9ca59e5508937b99c30120967428a1bfa4d",
+          "pointer": "/headers/date_raw",
+          "run_dir": "runs/rv-mailauth/20261224T221005Z-2a52a8",
+          "run_id": "20261224T221005Z-2a52a8",
+          "tool": "rv-mailauth",
+          "tool_version": "0.4.0"
+        },
+        "utc_ns": 0,
+        "utc_s": 1793610000,
+        "zone": "explicit"
+      },
+      {
+        "details": {},
+        "id": "rv-hashinv:20261224T221003Z-8c4069:E0001:fs.modified:0",
+        "item": {
+          "evidence_id": "E0001",
+          "path": "C:\\rakvor-contracts\\evidence\\message.eml",
+          "sha256": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96",
+          "sub": ""
+        },
+        "kind": "fs.modified",
+        "offset_min": 0,
+        "original": "2026-11-02T09:30:00Z",
+        "precision": "second",
+        "source": {
+          "file": "logs/audit.jsonl",
+          "file_sha256": "4937cb209a316cc80afec09b698424b6fc23c5d13a2ea76727723130e263ebbd",
+          "pointer": "line:5/details/modified_utc",
+          "run_dir": "runs/rv-hashinv/20261224T221003Z-8c4069",
+          "run_id": "20261224T221003Z-8c4069",
+          "tool": "rv-hashinv",
+          "tool_version": "0.7.1"
+        },
+        "utc_ns": 0,
+        "utc_s": 1793611800,
+        "zone": "explicit"
+      },
+      {
+        "details": {},
+        "id": "rv-mailauth:20261224T221005Z-2a52a8:E0001:fs.modified:0",
+        "item": {
+          "evidence_id": "E0001",
+          "path": "C:\\rakvor-contracts\\evidence\\message.eml",
+          "sha256": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96",
+          "sub": ""
+        },
+        "kind": "fs.modified",
+        "offset_min": 0,
+        "original": "2026-11-02T09:30:00Z",
+        "precision": "second",
+        "source": {
+          "file": "logs/audit.jsonl",
+          "file_sha256": "157a157714eaece09f1541864e4e77f109a8dc8b2b09783a05e9fae5f9fac5f7",
+          "pointer": "line:6/details/modified_utc",
+          "run_dir": "runs/rv-mailauth/20261224T221005Z-2a52a8",
+          "run_id": "20261224T221005Z-2a52a8",
+          "tool": "rv-mailauth",
+          "tool_version": "0.4.0"
+        },
+        "utc_ns": 0,
+        "utc_s": 1793611800,
+        "zone": "explicit"
+      },
+      {
+        "details": {
+          "tool": "rv-hashinv"
+        },
+        "id": "rv-hashinv:20261224T221003Z-8c4069:E0001:intake.registered:0",
+        "item": {
+          "evidence_id": "E0001",
+          "path": "C:\\rakvor-contracts\\evidence\\message.eml",
+          "sha256": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96",
+          "sub": ""
+        },
+        "kind": "intake.registered",
+        "offset_min": 0,
+        "original": "2026-12-24T22:10:03.988Z",
+        "precision": "millisecond",
+        "source": {
+          "file": "reports/items/00001-message.eml/technical.json",
+          "file_sha256": "b9c7b14db17b5d0fceb0c1745c73115cf798e6bf7f904781e3df3a9f1721cea2",
+          "pointer": "/case/intake_utc",
+          "run_dir": "runs/rv-hashinv/20261224T221003Z-8c4069",
+          "run_id": "20261224T221003Z-8c4069",
+          "tool": "rv-hashinv",
+          "tool_version": "0.7.1"
+        },
+        "utc_ns": 988000000,
+        "utc_s": 1798150203,
+        "zone": "explicit"
+      }
+    ],
+    "events_listed": 4,
+    "events_total": 4,
+    "first_utc": "2026-11-02T09:00:00Z",
+    "last_utc": "2026-12-24T22:10:03Z",
+    "signals": [],
+    "tools": [
+      "rv-hashinv",
+      "rv-mailauth"
+    ]
+  },
+  "tool": {
+    "name": "rv-timeline",
+    "version": "0.5.0"
+  }
+}

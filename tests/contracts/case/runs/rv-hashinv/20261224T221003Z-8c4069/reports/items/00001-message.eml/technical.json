@@ -1,0 +1,59 @@
+{
+  "audit": {
+    "first_seq": 5,
+    "last_seq": 7
+  },
+  "case": {
+    "case_dir": "case",
+    "case_id": "SAMPLE-1",
+    "intake_utc": "2026-12-24T22:10:03.988Z",
+    "role": "intake",
+    "status": "registered"
+  },
+  "findings": [],
+  "hashes": {
+    "sha256": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96"
+  },
+  "item": {
+    "detected_type": null,
+    "error": null,
+    "evidence_id": "E0001",
+    "extension": "eml",
+    "file_name": "message.eml",
+    "index": 1,
+    "modified_utc": "2026-11-02T09:30:00Z",
+    "path": "C:\\rakvor-contracts\\evidence\\message.eml",
+    "size": 297,
+    "status": "ok"
+  },
+  "limitations": [
+    "SIGNATURE_TABLE_LIMITED",
+    "TIMESTAMPS_FROM_FILESYSTEM",
+    "CLEAN_RESULT_IS_NOT_AUTHENTICITY",
+    "TIMESTAMP_PROVES_EXISTENCE_ONLY"
+  ],
+  "run": {
+    "actor": "Sample examiner",
+    "algorithms": [
+      "sha256"
+    ],
+    "cancelled": false,
+    "case_id": "SAMPLE-1",
+    "elapsed_ms": 12,
+    "finished_utc": "2026-12-24T22:10:03.993Z",
+    "frontend": "cli",
+    "jurisdiction": "fr",
+    "langs": [
+      "en"
+    ],
+    "pdf_signed_by": null,
+    "pdf_signer_certificate_sha256": null,
+    "run_id": "20261224T221003Z-8c4069",
+    "started_utc": "2026-12-24T22:10:03.980Z"
+  },
+  "schema": "rakvor.item-technical/1",
+  "tool": {
+    "name": "rv-hashinv",
+    "version": "0.7.1"
+  }
+}

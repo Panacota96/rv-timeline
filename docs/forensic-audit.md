@@ -55,6 +55,7 @@ flowchart LR
     T["timestamp-K.json + .tsr<br/>covers_seq K, head = hash of #K"] --> V
     C["case-log.jsonl run_finished<br/>audit_entries M, audit_head"] --> V
     V -->|"#K or #M missing, or another hash"| B["BROKEN: truncated (exit 3)"]
+    V -->|"no entries"| B
     V -->|"the records agree"| O["OK + which entries are anchored"]
     V -->|"no timestamp, not in a case"| N["OK + 'truncation not detectable<br/>without a timestamp or case record'"]
 ```
@@ -64,7 +65,8 @@ flowchart LR
 | RFC 3161 timestamp | `timestamp-<K>.json` / `.tsr` next to the log | entry `#K` still exists and its `entry_hash` is the head the token signs; every `timestamp_obtained` entry still has its token file |
 | Case log | `<CASE>/case-log.jsonl`, for a run in `<CASE>/runs/<tool>/<RUN-ID>/logs` | `run_finished` of this run records `audit_entries` and `audit_head`: entry `#M` exists with that hash, and only `timestamp_obtained` follows it |
 
-The output names the last anchored entry. A build is always in a case folder, so the case log anchors its last
+The output names the last anchored entry. A timestamp anchors entries only with `--tsa-ca`: anyone can make a token
+with a certificate of their own, so without a trusted list the output says `truncation not excluded`. A build is always in a case folder, so the case log anchors its last
 entry. (For comparison, a standalone run of another tool timestamps the head **before** writing
 `timestamp_obtained`, `statistics_report_written` and `run_finished`, so those 3 entries are reported as
 "cannot be proven complete".) Without either
@@ -134,6 +136,8 @@ sequenceDiagram
 - The token is stored next to the log: `timestamp-<N>.tsr` (DER) and `timestamp-<N>.json` (readable summary).
 - Offline or air-gapped: the run still completes. When the network is back, `rv-timeline timestamp <log folder>`
   re-verifies the chain and appends `timestamp_obtained` — earlier entries are never rewritten.
+- A token whose signature does not verify when it arrives is not kept; the timestamp stays pending. Only RSA
+  signatures are supported: with an authority that signs otherwise it stays pending every time.
 - The TSA receives the chain head itself: the `entry_hash` of entry `#N` (already a SHA-256 digest) is the
   message imprint of the request (hash algorithm SHA-256); it is not hashed a second time.
 - `verify-log` checks each token: imprint = stored head, and entry `#N` still exists with that hash (a missing
@@ -141,7 +145,7 @@ sequenceDiagram
   RSA signature, critical `timeStamping`-only key usage); `verify-case` does the same for every run. The tokens
   come from the log's `timestamp_obtained` entries: a recorded token whose `.tsr` or `.json` is missing is a
   problem, never a skipped check.
-- The TSA certificate chain is validated only with `verify-log --tsa-ca <CA bundle>` (at genTime); without it
+- The TSA certificate chain is validated only with `--tsa-ca <CA bundle>` (`verify-log` and `verify-case`, at genTime); without it
   the output says "chain not checked". Revocation is never checked.
 - Independent signature/chain check: `openssl ts -verify -digest <head> -in timestamp-<N>.tsr -CAfile <TSA chain>`.
   It does not check revocation (no CRL supplied, no OCSP query): establish the TSA certificate's revocation

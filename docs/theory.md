@@ -552,7 +552,6 @@ timeline build of the sample case:
 ```text
 OK  67 entries, chain intact: …/runs/rv-timeline/20261113T131620Z-d8af51/logs\audit.jsonl
     truncation: the final entry #67 is anchored by the case log (run_finished)
-    review log: none
     outputs: 409 verified of 409 recorded (md5, sha256)
 ```
 
@@ -564,7 +563,7 @@ the same for every run of the case.
 The review log (`review.jsonl`) is a second chain whose first entry carries `anchor_seq`/`anchor_hash` = the run's
 `run_finished` entry: viewing after the run cannot be added to the closed audit chain, and an edited review log, or
 one copied next to another run, fails `verify-log` and `verify-case` ([review.rs](../src/core/src/review.rs)).
-`verify-log` prints `review log: <n> entries, chain intact` (or `review log: none`); `verify-case` prints the
+`verify-log` prints `review.jsonl: <n> entries, chain intact` when there is one; `verify-case` prints the
 review entries counted across all runs.
 Independent check: [tests/verify_chain.py](../tests/verify_chain.py) re-implements the chain in Python and re-hashes the
 evidence in `hashes.csv` and every output the audit log records.
@@ -619,7 +618,7 @@ sequenceDiagram
 `verify-log` and `verify-case` re-check every token: file digest, imprint = `entry_hash` of `covers_seq`, and the
 TSA's CMS signature (one SignerInfo whose certificate is in the token, message digest over TSTInfo, ESS
 signing-certificate binding, RSA PKCS#1 v1.5, critical EKU `id-kp-timeStamping` only). The TSA certificate chain is
-validated only with `verify-log --tsa-ca <bundle>`, at genTime; **revocation is never checked**
+validated only with `--tsa-ca <bundle>` (`verify-log` and `verify-case`), at genTime; **revocation is never checked**
 ([ADR 0002](adr/0002-tsa-token-verification.md), gap G18). The token proves that this audit log existed in this
 form at genTime; it says nothing about when the evidence's own events happened.
 

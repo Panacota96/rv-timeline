@@ -1,0 +1,45 @@
+{
+  "attachments": [],
+  "attachments_total": 0,
+  "bytes": 297,
+  "headers": {
+    "auth_results": [],
+    "date_raw": "Mon, 02 Nov 2026 09:00:00 +0000",
+    "date_timestamp": 1793610000,
+    "date_tz_offset_min": 0,
+    "date_utc": "2026-11-02T09:00:00Z",
+    "from": [
+      {
+        "address": "ana@example.org",
+        "domain": "example.org",
+        "name": "Ana Example"
+      }
+    ],
+    "header_count": 7,
+    "hops": [],
+    "hops_total": 0,
+    "kind": "eml",
+    "message_id": "1@example.org",
+    "mime_parts": 1,
+    "msg": null,
+    "recipients": [
+      {
+        "address": "luis@example.net",
+        "domain": "example.net",
+        "name": "Luis Example"
+      }
+    ],
+    "recipients_total": 1,
+    "reply_to": [],
+    "return_path": null,
+    "sender": null,
+    "structure_problems": [],
+    "subject": "Synthetic message"
+  },
+  "locator": {
+    "kind": "eml",
+    "mbox": null
+  },
+  "schema": "rv-mailauth.headers/1",
+  "sha256": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96"
+}

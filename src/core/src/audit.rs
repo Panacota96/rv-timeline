@@ -60,6 +60,51 @@ pub fn entry_hash(entry: &Map<String, Value>) -> String {
     hash_bytes(canonical.as_bytes(), HashAlgo::Sha256)
 }
 
+/// The full path of a log folder (empty: the current folder), so that the folder that is checked is the one written to.
+pub fn log_dir(dir: &Path) -> PathBuf {
+    let here = Path::new(".");
+    crate::case::normalize(if dir.as_os_str().is_empty() {
+        here
+    } else {
+        dir
+    })
+}
+
+/// Checks a log file and the folders that belong to its run: up to the case folder for
+/// `<CASE>/runs/<tool>/<RUN-ID>/logs`, up to the output folder for `<OUT>/logs/<RUN-ID>`, else the folder that holds
+/// the log. A link above them is the examiner's own choice of a place.
+fn not_linked(file: &Path) -> Result<(), String> {
+    if !file.is_absolute() {
+        return Err(format!("{} is not a full path", file.display()));
+    }
+    let named = |n: usize, name: &str| {
+        file.ancestors()
+            .nth(n)
+            .and_then(Path::file_name)
+            .is_some_and(|f| f.eq_ignore_ascii_case(name))
+    };
+    let own = if named(1, "logs") && named(4, "runs") {
+        5
+    } else if named(2, "logs") {
+        3
+    } else {
+        2
+    };
+    for part in file.ancestors().take(own) {
+        match std::fs::symlink_metadata(part) {
+            Ok(m) if m.file_type().is_symlink() => {
+                return Err(format!("{} is a link, not followed", part.display()));
+            }
+            Err(e) if e.kind() != io::ErrorKind::NotFound => {
+                return Err(format!("{} cannot be checked ({e})", part.display()));
+            }
+            // A missing file is reported when it is opened.
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 impl AuditLog {
     pub fn create(dir: &Path, run_id: &str, actor: &str) -> io::Result<AuditLog> {
         std::fs::create_dir_all(dir)?;
@@ -80,8 +125,14 @@ impl AuditLog {
         })
     }
 
-    /// Re-opens an intact log to append later actions (e.g. a delayed timestamp).
+    /// Re-opens an intact log to append later actions (e.g. a delayed timestamp). A log file or a folder of the run
+    /// that is a link is refused: the entry would be written somewhere else.
     pub fn resume(dir: &Path, actor: &str) -> Result<AuditLog, String> {
+        let dir = log_dir(dir);
+        for name in ["audit.jsonl", "audit.log"] {
+            not_linked(&dir.join(name))
+                .map_err(|e| format!("refusing to append to the audit log: {e}"))?;
+        }
         let path = dir.join("audit.jsonl");
         let n = verify(&path)
             .map_err(|p| format!("refusing to append to a broken audit log: {}", p[0]))?;
@@ -101,7 +152,7 @@ impl AuditLog {
             head: last["entry_hash"].as_str().unwrap_or_default().to_string(),
             run_id: last["run_id"].as_str().unwrap_or_default().to_string(),
             actor: actor.to_string(),
-            dir: dir.to_path_buf(),
+            dir,
         })
     }
 
@@ -276,6 +327,59 @@ mod tests {
     fn intact_log_verifies() {
         let d = tempfile::tempdir().unwrap();
         assert_eq!(verify(&sample(d.path())), Ok(3));
+    }
+
+    #[test]
+    fn a_log_that_is_a_link_is_not_appended_to() {
+        for name in ["audit.jsonl", "audit.log"] {
+            let d = tempfile::tempdir().unwrap();
+            let logs = d.path().join("logs");
+            sample(&logs);
+            let target = d.path().join("elsewhere");
+            std::fs::rename(logs.join(name), &target).unwrap();
+            if !crate::casepath::tests::link_file(&target, &logs.join(name)) {
+                return; // Windows without the right to make links
+            }
+            let before = std::fs::read(&target).unwrap();
+            let e = AuditLog::resume(&logs, "tester").err().unwrap();
+            assert!(e.contains(name) && e.contains("link"), "{e}");
+            assert_eq!(std::fs::read(&target).unwrap(), before);
+        }
+    }
+
+    /// The folders of the run too: on Windows anyone can make a link to a folder.
+    #[test]
+    fn a_log_behind_a_linked_folder_is_not_appended_to() {
+        for (logs, link) in [
+            ("case/runs/rv-x/R1/logs", "case/runs/rv-x/R1/logs"),
+            ("case/runs/rv-x/R1/logs", "case/runs/rv-x/R1"),
+            ("case/runs/rv-x/R1/logs", "case/runs/rv-x"),
+            ("case/runs/rv-x/R1/logs", "case/runs"),
+            ("out/logs/R1", "out/logs/R1"),
+            ("out/logs/R1", "out/logs"),
+            ("other/R1", "other/R1"),
+        ] {
+            let d = tempfile::tempdir().unwrap();
+            // `mklink` takes no `/` in a path.
+            let at = |p: &str| p.split('/').fold(d.path().to_path_buf(), |f, x| f.join(x));
+            let (logs, link) = (at(logs), at(link));
+            sample(&logs);
+            let target = d.path().join("elsewhere");
+            std::fs::rename(&link, &target).unwrap();
+            crate::casepath::tests::link_dir(&target, &link);
+            let before = std::fs::read(logs.join("audit.jsonl")).unwrap();
+            // Also with a separator at the end, which makes the system follow the link.
+            for given in [logs.clone(), logs.join("")] {
+                let e = AuditLog::resume(&given, "tester").err().unwrap();
+                assert!(e.contains("is a link"), "{link:?}: {e}");
+            }
+            assert_eq!(std::fs::read(logs.join("audit.jsonl")).unwrap(), before);
+        }
+        // A link above the output folder is the examiner's own.
+        let d = tempfile::tempdir().unwrap();
+        sample(&d.path().join("disk/out/logs/R1"));
+        crate::casepath::tests::link_dir(&d.path().join("disk"), &d.path().join("shortcut"));
+        assert!(AuditLog::resume(&d.path().join("shortcut/out/logs/R1"), "tester").is_ok());
     }
 
     #[test]

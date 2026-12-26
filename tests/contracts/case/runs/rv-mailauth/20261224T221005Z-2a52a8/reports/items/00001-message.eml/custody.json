@@ -1,0 +1,30 @@
+{
+  "case_id": "SAMPLE-1",
+  "derived_from": null,
+  "evidence_id": "E0001",
+  "examiner": "Sample examiner",
+  "hashes": {
+    "sha256": "51931e3cb239a29dbb93ccc4eafc9bb6b8d35bfc9d3f80fd34dae2ba22f88b96"
+  },
+  "intake_utc": "2026-12-24T22:10:03.988Z",
+  "item": {
+    "file_name": "message.eml",
+    "index": 1,
+    "path": "C:\\rakvor-contracts\\evidence\\message.eml",
+    "size": 297
+  },
+  "jurisdiction": "fr",
+  "operations": [
+    {
+      "audit_first_seq": 6,
+      "audit_last_seq": 12,
+      "end_utc": "2026-12-24T22:10:06.075Z",
+      "start_utc": "2026-12-24T22:10:05.072Z",
+      "tool": "rv-mailauth",
+      "version": "0.4.0"
+    }
+  ],
+  "run_id": "20261224T221005Z-2a52a8",
+  "schema": "rakvor.item-custody/1",
+  "transfers": []
+}

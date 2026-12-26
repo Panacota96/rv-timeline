@@ -120,6 +120,10 @@ Start **RV Timeline**, choose the case folder, **Open the latest timeline of thi
 UTC window, signals that highlight their events, and each event's citation. Each view, filter and selection is
 recorded in the build's `review.jsonl` ([usage-gui.md](usage-gui.md)).
 
+A path on a network share was written by whoever created the case, so no tool opens it by itself. `verify-case`
+names it and opens it only with `--allow-network-paths`. A run that takes its evidence from the registry stops and
+says which item it is: add that file, or its folder, to the inputs.
+
 ### 2.5 Timesketch
 
 `reports/timeline.jsonl` is in Timesketch's JSONL import format (`message`, `datetime`, `timestamp_desc` plus
@@ -157,12 +161,12 @@ RV Hub (the Rakvor launcher) finds the installed tools and opens them on a case 
 ```powershell
 rv-timeline verify-case R:\case
 # OK  case RV-SAMPLE-001: 19 case-log entries, 21 registered items, 8 runs verified: R:\case
-#     review logs: 0 entries across the runs, all verified
 #     outputs: 1016 verified of 1016 recorded by the runs' audit logs
+#     final case-log entry: #19 9f2c…
+#     note: a case whose logs were all rewritten, or cut at the end with their run folders, cannot be told from an original: compare the final hash with a copy kept elsewhere
 rv-timeline verify-log R:\case\runs\rv-timeline\20261113T115004Z-dcb88e\logs
 # OK  67 entries, chain intact: …\audit.jsonl
 #     truncation: the final entry #67 is anchored by the case log (run_finished)
-#     review log: none
 #     outputs: 409 verified of 409 recorded (md5, sha256)
 ```
 
@@ -170,8 +174,8 @@ rv-timeline verify-log R:\case\runs\rv-timeline\20261113T115004Z-dcb88e\logs
 `environment.json`); `verify-case` does the same for every run of the case and prints
 `outputs: N verified of M recorded by the runs' audit logs`. An edited, deleted or replaced output is named
 (`output reports/timeline.jsonl: sha256 differs from audit entry #…`) and gives exit 3. `verify-case` also prints
-`review logs: <n> entries across the runs, all verified`; after viewing in the GUI,
-`verify-log` prints `review log: <n> entries, chain intact`. Then hand over the whole case folder.
+`review logs: <n> entries, chains intact`; after viewing in the GUI,
+`verify-log` prints `review.jsonl: <n> entries, chain intact`. Then hand over the whole case folder.
 
 ## 3. Reading the outputs
 
