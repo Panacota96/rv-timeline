@@ -340,10 +340,10 @@ fn unannounced_or_escaping_run_folders_are_excluded() {
     );
     let r = run(&case, "runs/rv-imgauth/20261113T000000Z-999999");
     assert_eq!(r.tool_version, "0.3.1");
-    assert_eq!(
-        verify_run(&case, r).exclusion.unwrap().reason,
-        "not_finished"
-    );
+    // Its log is still that of the run it was copied from.
+    let e = verify_run(&case, r).exclusion.unwrap();
+    assert_eq!(e.reason, "unreadable");
+    assert!(e.detail.contains("is of run"), "{}", e.detail);
     let evil = RunRef {
         tool: "rv-imgauth".into(),
         tool_version: "0.3.1".into(),

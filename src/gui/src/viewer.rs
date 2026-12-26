@@ -13,7 +13,7 @@
 //! The index holds a few dozen bytes per event, so a timeline of millions of events is never parsed into memory
 //! at once: the list asks for the rows it draws. No drawing code here: everything is unit-tested headless.
 
-use rv_timeline_core::casepath::without_links;
+use rv_timeline_core::casepath::{list, without_links};
 use rv_timeline_core::model::{
     ItemRef, Precision, RunRef, Severity, Signal, SourceRef, TimeEvent, ZoneInfo,
 };
@@ -617,10 +617,18 @@ pub fn read_audited(report_dir: &Path, f: &AuditedFile) -> Result<Vec<u8>, Strin
     Ok(bytes)
 }
 
-/// Why a build is not opened: its run folder, the tool folder or `runs` is a link. Nothing is read or written there.
+/// Why a build is not opened: `runs`, the tool folder, the run folder, its `logs` folder or the audit log is a link.
+/// Nothing is read or written there. Looked at from the top, so that no link is passed on the way.
 pub fn linked(run_dir: &Path) -> Option<String> {
-    run_dir.ancestors().take(3).find_map(|d| {
-        let d: PathBuf = d.components().collect();
+    let mut own: Vec<PathBuf> = run_dir
+        .ancestors()
+        .take(3)
+        .map(|d| d.components().collect())
+        .collect();
+    own.reverse();
+    own.push(run_dir.join("logs"));
+    own.push(run_dir.join("logs").join("audit.jsonl"));
+    own.into_iter().find_map(|d| {
         std::fs::symlink_metadata(&d)
             .is_ok_and(|m| m.file_type().is_symlink())
             .then(|| format!("{} is a link, not followed", d.display()))
@@ -631,12 +639,17 @@ pub fn linked(run_dir: &Path) -> Option<String> {
 /// of a folder is returned too: [`TimelineView::load`] refuses it by name.
 pub fn latest_timeline_run(case_dir: &Path) -> Option<PathBuf> {
     let own = format!("runs/{}", rv_timeline_core::TOOL_NAME);
-    let Ok(dir) = without_links(case_dir, &own) else {
-        return Some(case_dir.join("runs").join(rv_timeline_core::TOOL_NAME));
+    let Some(entries) = without_links(case_dir, &own)
+        .ok()
+        .and_then(|d| list(&d).ok())
+    else {
+        // Stands for the builds that cannot be looked at: opening it names the link, or says what cannot be read.
+        let tool = case_dir.join("runs").join(rv_timeline_core::TOOL_NAME);
+        return Some(tool.join("-"));
     };
-    let mut runs: Vec<PathBuf> = std::fs::read_dir(dir)
-        .ok()?
-        .filter_map(|e| e.ok().map(|e| e.path()))
+    let mut runs: Vec<PathBuf> = entries
+        .into_iter()
+        .map(|e| e.path())
         .filter(|p| {
             // A linked run folder counts: opening it says why it is refused, instead of showing an older build.
             let name = p.file_name().unwrap_or_default().to_string_lossy();

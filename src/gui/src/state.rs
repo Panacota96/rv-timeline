@@ -924,6 +924,68 @@ pub(crate) mod tests {
         dir
     }
 
+    fn link_dir(target: &Path, link: &Path) {
+        #[cfg(windows)]
+        assert!(
+            std::process::Command::new("cmd")
+                .args(["/C", "mklink", "/J"])
+                .args([link, target])
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+        #[cfg(not(windows))]
+        std::os::unix::fs::symlink(target, link).unwrap();
+    }
+
+    /// The newest build is refused by name when a folder of it is a link, and nothing is written behind the link.
+    #[test]
+    fn a_build_with_a_linked_folder_is_refused_and_nothing_is_written_there() {
+        for part in ["logs", ""] {
+            let case = sample_case(&format!("linked{part}"));
+            let far = case.with_extension("far");
+            let _ = std::fs::remove_dir_all(&far);
+            assert_eq!(latest_timeline_run(&case), None);
+            // Any finished run will do: a link is refused before the log is read.
+            let runs = std::fs::read_dir(case.join("runs/rv-imgauth")).unwrap();
+            let other = runs.map(|e| e.unwrap().path()).next().unwrap();
+            let build = case.join("runs").join("rv-timeline").join("B1");
+            copy_dir(&other, &build);
+            let own: PathBuf = build.join(part).components().collect();
+            std::fs::rename(&own, &far).unwrap();
+            link_dir(&far, &own);
+            let logs = if part.is_empty() {
+                far.join("logs")
+            } else {
+                far.clone()
+            };
+            let files = || {
+                let mut v: Vec<(PathBuf, u64)> = std::fs::read_dir(&logs)
+                    .unwrap()
+                    .map(|e| e.unwrap())
+                    .map(|e| (e.path(), e.metadata().unwrap().len()))
+                    .collect();
+                v.sort();
+                v
+            };
+            let before = files();
+            assert_eq!(latest_timeline_run(&case).as_deref(), Some(build.as_path()));
+            let mut s = GuiState::default();
+            assert!(!s.open_run(&build));
+            let why = s.view_error.clone().unwrap();
+            assert!(why.contains("is a link, not followed"), "{why}");
+            assert_eq!(actions(&s), ["ui_timeline_refused"]);
+            assert_eq!(files(), before);
+            // The link itself, never what it leads to.
+            if std::fs::remove_dir(&own).is_err() {
+                std::fs::remove_file(&own).unwrap();
+            }
+            std::fs::remove_dir_all(&far).unwrap();
+            std::fs::remove_dir_all(&case).unwrap();
+        }
+    }
+
     #[test]
     fn defaults_match_the_core_options() {
         let s = GuiState::default();
