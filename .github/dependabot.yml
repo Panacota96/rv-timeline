@@ -1,0 +1,19 @@
+# Actions are pinned by commit; Dependabot proposes the new commit and keeps the version comment in step.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      compatible:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
