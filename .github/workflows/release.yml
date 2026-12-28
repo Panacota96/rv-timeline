@@ -24,14 +24,15 @@ jobs:
       tag: ${{ steps.rp.outputs.tag_name }}
     steps:
       - id: rp
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
   windows:
     needs: release-please
-    if: always() && (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
+    environment: rakvor-release
+    if: always() && github.ref == 'refs/heads/main' && (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: windows-latest
     permissions:
       contents: write
@@ -39,45 +40,62 @@ jobs:
       attestations: write
     env:
       TAG: ${{ needs.release-please.outputs.tag || inputs.tag }}
-      SIGN_ENABLED: ${{ secrets.SIGN_PFX_BASE64 != '' }}
+      SIGN_ENABLED: ${{ needs.release-please.outputs.tag != '' || inputs.tag != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ env.TAG || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release tag against protected main
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$TAG" ]]; then
+            [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || exit 1
+            commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+            git merge-base --is-ancestor "$commit" "$GITHUB_SHA"
+            git checkout --detach "$commit"
+            [[ "v$(tr -d '\r\n' < version.txt)" == "$TAG" ]] || exit 1
+          fi
       - name: Signing root from the workflow's commit (older tags predate packaging/signing/)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
           path: _signing
           sparse-checkout: packaging/signing
       - name: Rust toolchain pinned in rust-toolchain.toml (the release compiler is recorded in environment.json)
         run: rustup toolchain install && rustc --version
       - name: Build (static CRT, see .cargo/config.toml)
         run: cargo build --release --locked -p rv-timeline-cli -p rv-timeline-gui
-      - name: Code signing of the executables (runs only when the SIGN_PFX_BASE64 secret exists)
+      - name: Code signing of the executables (tagged releases only)
         if: env.SIGN_ENABLED == 'true'
         shell: pwsh
         env:
           SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
           SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
         run: |
-          # Internal Rakvor code-signing certificate (base64 PFX in repository secrets; its root CA is
+          # Internal Rakvor code-signing certificate (base64 PFX in Actions secrets; its root CA is
           # packaging/signing/rakvor-code-signing-root.cer and is installed on Rakvor machines). Publicly trusted
           # certificates need an HSM-held key: switch to Azure Artifact Signing (azure/artifact-signing-action) then.
-          $pfx = Join-Path $env:RUNNER_TEMP "sign.pfx"
-          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
-          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
-          Get-ChildItem target\release\rv-timeline.exe, target\release\rv-timeline-gui.exe | ForEach-Object {
-            & $signtool.FullName sign /f $pfx /p $env:SIGN_PFX_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $_.FullName
-            if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not $env:SIGN_PFX_BASE64 -or -not $env:SIGN_PFX_PASSWORD) { throw "Signing credentials missing" }
+          $pfx = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString() + ".pfx")
+          try {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+            Get-ChildItem target\release\rv-timeline.exe, target\release\rv-timeline-gui.exe | ForEach-Object {
+              & $signtool.FullName sign /f $pfx /p $env:SIGN_PFX_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $_.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Signature operation failed" }
+            }
+            # Prove the signatures chain to the Rakvor root (imported on the runner only for this check).
+            Import-Certificate -FilePath _signing\packaging\signing\rakvor-code-signing-root.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+            Get-ChildItem target\release\rv-timeline.exe, target\release\rv-timeline-gui.exe | ForEach-Object {
+              & $signtool.FullName verify /pa /tw $_.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Signature operation failed" }
+            }
+          } finally {
+            if (Test-Path -LiteralPath $pfx) { Remove-Item -LiteralPath $pfx -Force }
           }
-          # Prove the signatures chain to the Rakvor root (imported on the runner only for this check).
-          Import-Certificate -FilePath _signing\packaging\signing\rakvor-code-signing-root.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-          Get-ChildItem target\release\rv-timeline.exe, target\release\rv-timeline-gui.exe | ForEach-Object {
-            & $signtool.FullName verify /pa /tw $_.FullName
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-          }
-          Remove-Item $pfx
       - name: Verify the build before packaging
         shell: pwsh
         run: |
@@ -89,6 +107,7 @@ jobs:
         shell: pwsh
         run: |
           $v = (Get-Content version.txt -Raw).Trim()
+          if ($v -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') { throw "Invalid version" }
           "version=$v" >> $env:GITHUB_OUTPUT
       - name: Portable zip
         shell: pwsh
@@ -108,30 +127,34 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { exit 1 } }
           & $iscc /DAppVersion=${{ steps.v.outputs.version }} /DSourceDir=$PWD /O$PWD\dist packaging\windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: Code signing of the installer (runs only when the SIGN_PFX_BASE64 secret exists)
+      - name: Code signing of the installer (tagged releases only)
         if: env.SIGN_ENABLED == 'true'
         shell: pwsh
         env:
           SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
           SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
         run: |
-          # Internal Rakvor code-signing certificate (base64 PFX in repository secrets; its root CA is
+          # Internal Rakvor code-signing certificate (base64 PFX in Actions secrets; its root CA is
           # packaging/signing/rakvor-code-signing-root.cer and is installed on Rakvor machines). Publicly trusted
           # certificates need an HSM-held key: switch to Azure Artifact Signing (azure/artifact-signing-action) then.
-          $pfx = Join-Path $env:RUNNER_TEMP "sign.pfx"
-          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
-          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
-          Get-ChildItem dist\*-setup.exe | ForEach-Object {
-            & $signtool.FullName sign /f $pfx /p $env:SIGN_PFX_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $_.FullName
-            if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not $env:SIGN_PFX_BASE64 -or -not $env:SIGN_PFX_PASSWORD) { throw "Signing credentials missing" }
+          $pfx = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString() + ".pfx")
+          try {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+            Get-ChildItem dist\*-setup.exe | ForEach-Object {
+              & $signtool.FullName sign /f $pfx /p $env:SIGN_PFX_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $_.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Signature operation failed" }
+            }
+            # Prove the signatures chain to the Rakvor root (imported on the runner only for this check).
+            Import-Certificate -FilePath _signing\packaging\signing\rakvor-code-signing-root.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+            Get-ChildItem dist\*-setup.exe | ForEach-Object {
+              & $signtool.FullName verify /pa /tw $_.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Signature operation failed" }
+            }
+          } finally {
+            if (Test-Path -LiteralPath $pfx) { Remove-Item -LiteralPath $pfx -Force }
           }
-          # Prove the signatures chain to the Rakvor root (imported on the runner only for this check).
-          Import-Certificate -FilePath _signing\packaging\signing\rakvor-code-signing-root.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-          Get-ChildItem dist\*-setup.exe | ForEach-Object {
-            & $signtool.FullName verify /pa /tw $_.FullName
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-          }
-          Remove-Item $pfx
       - name: SBOM (CycloneDX)
         shell: pwsh
         run: |
@@ -141,12 +164,12 @@ jobs:
       - name: Checksums
         shell: bash
         run: cd dist && sha256sum ./*.zip ./*.exe ./sbom.cdx.json > SHA256SUMS && cat SHA256SUMS
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: |
             dist/*.zip
             dist/*.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-${{ steps.v.outputs.version }}
           path: |
