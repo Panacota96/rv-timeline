@@ -174,7 +174,8 @@ pub fn compare(expected: &BTreeMap<String, String>, actual: &[(HashAlgo, String)
     }
 }
 
-/// Absolute, lexically normalised path (no `.`/`..`), the form stored in the registry.
+/// Absolute path without `.` and `..`, the form stored in the registry. It names the file that the system opens: on
+/// Linux and macOS `link/..` is the folder that holds what the link leads to, while Windows drops both names itself.
 pub fn normalize_path(p: &Path) -> String {
     normalize(p).display().to_string()
 }
@@ -187,6 +188,12 @@ pub fn normalize(p: &Path) -> PathBuf {
         match c {
             Component::CurDir => {}
             Component::ParentDir => {
+                #[cfg(not(windows))]
+                if out.is_symlink()
+                    && let Ok(real) = std::fs::canonicalize(&out)
+                {
+                    out = real;
+                }
                 out.pop();
             }
             other => out.push(other.as_os_str()),
@@ -1971,6 +1978,23 @@ mod tests {
         let e = c.append(&w("R3"), "run_started", json!({})).unwrap_err();
         assert!(e.message.contains("stale"), "{}", e.message);
         assert!(lp.exists(), "a stale lock is never removed automatically");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_parent_after_a_link_is_the_one_that_the_system_opens() {
+        let d = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(d.path()).unwrap();
+        std::fs::create_dir_all(root.join("far/sub")).unwrap();
+        std::fs::write(root.join("far/f.txt"), "far").unwrap();
+        std::fs::write(root.join("f.txt"), "near").unwrap();
+        std::os::unix::fs::symlink(root.join("far/sub"), root.join("link")).unwrap();
+        let typed = root.join("link/../f.txt");
+        assert_eq!(normalize(&typed), root.join("far/f.txt"));
+        assert_eq!(std::fs::read(&typed).unwrap(), b"far");
+        // A link that is not followed by `..` keeps its name, and a missing folder is taken by name.
+        assert_eq!(normalize(&root.join("link/x")), root.join("link/x"));
+        assert_eq!(normalize(&root.join("none/../f.txt")), root.join("f.txt"));
     }
 
     #[test]

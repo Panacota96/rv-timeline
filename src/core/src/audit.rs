@@ -73,7 +73,7 @@ pub fn log_dir(dir: &Path) -> PathBuf {
 /// Checks a log file and the folders that belong to its run: up to the case folder for
 /// `<CASE>/runs/<tool>/<RUN-ID>/logs`, up to the output folder for `<OUT>/logs/<RUN-ID>`, else the folder that holds
 /// the log. A link above them is the examiner's own choice of a place.
-fn not_linked(file: &Path) -> Result<(), String> {
+pub(crate) fn not_linked(file: &Path) -> Result<(), String> {
     if !file.is_absolute() {
         return Err(format!("{} is not a full path", file.display()));
     }

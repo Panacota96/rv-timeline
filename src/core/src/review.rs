@@ -18,7 +18,7 @@
 //!
 //! Shared by all Rakvor tools: keep this file identical in every repository.
 
-use crate::audit::entry_hash;
+use crate::audit::{entry_hash, log_dir, not_linked};
 use crate::time::utc_now;
 use serde_json::{Map, Value, json};
 use std::io::Write;
@@ -77,11 +77,16 @@ fn anchor(log_dir: &Path) -> Result<(String, u64, String), String> {
 }
 
 /// Appends one review entry to `<log_dir>/review.jsonl` (created on first use, anchored to the run's
-/// `run_finished` entry). Refuses when the audit log or the existing review log does not verify. Returns the
-/// new entry's sequence number.
-pub fn append(log_dir: &Path, actor: &str, action: &str, details: Value) -> Result<u64, String> {
+/// `run_finished` entry). Refuses when the audit log or the existing review log does not verify, or when a file or
+/// a folder of the run is a link: the entry would be written somewhere else. Returns the new entry's sequence number.
+pub fn append(dir: &Path, actor: &str, action: &str, details: Value) -> Result<u64, String> {
     if !details.is_object() {
         return Err("review details must be a JSON object".into());
+    }
+    let log_dir = &log_dir(dir);
+    for name in [AUDIT_FILE, REVIEW_FILE] {
+        not_linked(&log_dir.join(name))
+            .map_err(|e| format!("refusing to append to the review log: {e}"))?;
     }
     let (run_id, anchor_seq, anchor_hash) = anchor(log_dir)?;
     let path = log_dir.join(REVIEW_FILE);
@@ -198,6 +203,26 @@ mod tests {
     fn viewed(file: &str) -> Value {
         json!({"item": "E0001", "index": 1, "file": file, "digest_ok": true, "sha256": "ab",
                "run_id": "RUN-1", "at_utc": "2026-10-28T10:00:00Z"})
+    }
+
+    #[test]
+    fn nothing_is_written_behind_a_link() {
+        let d = tempfile::tempdir().unwrap();
+        let far = d.path().join("far");
+        finished_run(&far, "RUN-1");
+        let run = d
+            .path()
+            .join("CASE")
+            .join("runs")
+            .join("rv-x")
+            .join("RUN-1");
+        std::fs::create_dir_all(&run).unwrap();
+        crate::casepath::tests::link_dir(&far, &run.join("logs"));
+        let e = append(&run.join("logs"), "tester", "ui_opened", viewed("a.html")).unwrap_err();
+        assert!(e.contains("is a link, not followed"), "{e}");
+        assert!(!far.join(REVIEW_FILE).exists());
+        // The same log in a real folder is accepted.
+        assert_eq!(append(&far, "tester", "ui_opened", viewed("a.html")), Ok(1));
     }
 
     #[test]
