@@ -340,8 +340,9 @@ Verified [V] against the EUR-Lex consolidated text (CELEX 02014R0910-20241018), 
 
 What a non-qualified RFC 3161 token gives: cryptographic proof that the audit chain head existed no later than the
 TSA time. What it does not give: the art. 41(2) presumption; any proof about **when the evidence's events
-happened**. Among the events of the timeline, only `tsa.gen_time` (a token examined by rv-certcheck) and
-`run.timestamped` are times vouched for by a third party; every other time comes from a device or software clock.
+happened**. Only `run.timestamped` and `tsa.gen_time` can carry third-party proof of time. If rv-certcheck
+rejected the token, do not rely on its `tsa.gen_time` as proof. Check `token_check` and `token_problem` in the
+event details. Every other time comes from a device or software clock.
 
 ### 6.4 GDPR (Regulation (EU) 2016/679)
 

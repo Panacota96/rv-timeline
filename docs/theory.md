@@ -279,7 +279,7 @@ also excludes the run. HTML and PDF renderings are checked but never read for ev
 7 and 8: it quotes a tool or version that this table does not know.
 
 Supported versions (the reader table): rv-hashinv **0.4.x–0.7.x**, rv-pdfauth **0.4.x–0.6.x**, rv-imgauth **0.3.x–0.5.x**,
-rv-rsmf **0.3.x–0.5.x**, rv-mailauth **0.2.x–0.4.x**, rv-certcheck **0.2.x–0.4.x**, rv-avauth **0.2.x–0.4.x**. A new minor version of a tool is excluded
+rv-rsmf **0.3.x–0.5.x**, rv-mailauth **0.2.x–0.4.x**, rv-certcheck **0.2.x–0.5.x**, rv-avauth **0.2.x–0.5.x**. A new minor version of a tool is excluded
 (`unsupported_version`, low severity) until a reader is added for it ([development.md](development.md#adding-or-updating-a-reader)).
 
 What verification proves: the run's record is internally consistent, anchored in the case log, and its
@@ -351,8 +351,16 @@ log, once per item and run.
 | rv-pdfauth (0.4.x–0.6.x) | `pdf.info.created`, `pdf.info.modified` (Info dictionary of each revision, `objects.json`); `pdf.signature.claimed` (a signature dictionary's `/M`); `pdf.revision.signed` (CMS signingTime, `technical.json`); `pdf.xmp.saved`; `pdf.info.saved` (only without `objects.json`); `fs.modified` | `r<n>`, revision from 1 |
 | rv-rsmf (0.3.x–0.5.x) | `chat.message`, `chat.join`, `chat.leave`, `chat.history`, `chat.disclaimer`, `chat.unknown` (one per `rsmf/trace.json` row, by its RSMF kind); `fs.modified` | `<conversation>/<day>` |
 | rv-mailauth (0.2.x–0.4.x) | `mail.date`, `mail.hop` (`headers.json`), `mail.attachment.created`, `mail.attachment.modified`, `mail.msg.submitted`, `mail.msg.delivered`, `mail.mbox_from` (`mbox_index.json`, the mbox `From ` line); `fs.modified` (once per container) | `#<n>` in an mbox |
-| rv-certcheck (0.2.x–0.4.x) | `cert.not_before`, `cert.not_after`, `cert.revoked`, `tsa.gen_time` (`chain.json`) | `c<n>` when the file holds several certificates |
-| rv-avauth (0.2.x–0.4.x) | `media.header.created`, `media.header.modified` (MP4/MOV/M4A `mvhd`, `tkhd`, `mdhd` times: seconds since 1904, UTC; 0 = not set, no event); `media.tag.created`, `media.tag.encoded`, `media.tag.tagged`, `media.tag.released`, `media.tag.date` (QuickTime, Vorbis, RIFF `ICRD`, BWF `bext`, ID3 date tags; without an offset the zone is unknown) (`metadata.json` `/times`); `fs.modified` | none |
+| rv-certcheck (0.2.x–0.5.x) | `cert.not_before`, `cert.not_after`, `cert.revoked`, `tsa.gen_time` (`chain.json`) | `c<n>` when the file holds several certificates |
+| rv-avauth (0.2.x–0.5.x) | `media.header.created`, `media.header.modified` (MP4/MOV/M4A `mvhd`, `tkhd`, `mdhd` times: seconds since 1904, UTC; 0 = not set, no event); `media.tag.created`, `media.tag.encoded`, `media.tag.tagged`, `media.tag.released`, `media.tag.date` (QuickTime, Vorbis, RIFF `ICRD`, BWF `bext`, ID3 date tags; without an offset the zone is unknown) (`metadata.json` `/times`); `fs.modified` | none |
+
+From 0.5, rv-certcheck reports `unknown` when the evidence cannot establish whether a certificate was revoked,
+so there is no `cert.revoked` event. The `source` text of an `unknown` result can still name a revocation date.
+Check rv-certcheck's report. An older version can give a different timeline for the same evidence.
+
+If rv-certcheck rejects an RFC 3161 token, `tsa.gen_time` still shows the time in the token. The event details
+show `token_check=rejected` and the reason in `token_problem`. Do not rely on that time as third-party proof.
+The details are in `timeline.jsonl`, `technical.json` and the GUI. The HTML and PDF reports do not show them.
 
 The parsers in [timefmt.rs](../src/core/src/readers/timefmt.rs) are strict: each accepts exactly its format and
 returns nothing otherwise; the value is then skipped (never invented) and counted: `times_skipped` (with up to 100

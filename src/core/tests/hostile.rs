@@ -829,17 +829,45 @@ fn run_of(case: &Path, run_dir: &str) -> RunRef {
         .unwrap()
 }
 
-/// Rewrites `tool`'s run in a copy of the sample case as `version`, with `extra` audit entries after `run_started`
+fn readers_case() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/readers/case")
+}
+
+/// A timestamp on the original audit head cannot cover a rewritten run.
+fn omit_audit_timestamp(case: &Path, run_dir: &str) {
+    let logs = case.join(run_dir).join("logs");
+    let path = logs.join("audit.jsonl");
+    let mut audit = read_lines(&path);
+    if let Some(last) = audit.last()
+        && last["action"] == "timestamp_obtained"
+    {
+        let seq = last["details"]["covers_seq"].as_u64().unwrap();
+        for ext in ["tsr", "json"] {
+            std::fs::remove_file(logs.join(format!("timestamp-{seq:05}.{ext}"))).unwrap();
+        }
+        audit.pop();
+        write_lines(&path, &audit);
+        reseal_run(case, run_dir, None);
+    }
+}
+
+/// Rewrites `tool`'s run in a copy of the source case as `version`, with `extra` audit entries after `run_started`
 /// and everything sealed again: the run must verify and give the same events as before.
-fn assert_new_version_gives_the_same_events(tool: &str, version: &str, extra: &[(&str, Value)]) {
+fn assert_new_version_gives_the_same_events(
+    source: &Path,
+    tool: &str,
+    version: &str,
+    extra: &[(&str, Value)],
+) {
     let tmp = tempfile::tempdir().unwrap();
     let case = tmp.path().join("case");
-    copy_dir(&sample(), &case);
+    copy_dir(source, &case);
     let run = readers::discover_runs(&case)
         .unwrap()
         .into_iter()
         .find(|r| r.tool == tool)
         .unwrap();
+    omit_audit_timestamp(&case, &run.run_dir);
     let before = readers::read_run_outcome(&case, &run).unwrap();
     assert!(!before.events.is_empty(), "{tool}");
 
@@ -890,6 +918,7 @@ fn assert_new_version_gives_the_same_events(tool: &str, version: &str, extra: &[
 #[test]
 fn hashinv_help_and_missing_collection_outputs_do_not_change_events() {
     assert_new_version_gives_the_same_events(
+        &sample(),
         "rv-hashinv",
         "0.7.0",
         &[
@@ -914,6 +943,7 @@ fn help_and_skipped_links_do_not_change_events() {
         ("rv-certcheck", "0.4.0"),
     ] {
         assert_new_version_gives_the_same_events(
+            &sample(),
             tool,
             version,
             &[
@@ -925,6 +955,74 @@ fn help_and_skipped_links_do_not_change_events() {
             ],
         );
     }
+}
+
+#[test]
+fn avauth_and_certcheck_0_5_keep_the_same_events_for_unchanged_outputs() {
+    for tool in ["rv-avauth", "rv-certcheck"] {
+        assert_new_version_gives_the_same_events(&readers_case(), tool, "0.5.0", &[]);
+    }
+}
+
+fn read_changed_chain(change: impl FnOnce(&mut Value)) -> readers::ReadOutcome {
+    let tmp = tempfile::tempdir().unwrap();
+    let case = tmp.path().join("case");
+    copy_dir(&readers_case(), &case);
+    let run_dir = "runs/rv-certcheck/20261111T140000Z-ffffff";
+    omit_audit_timestamp(&case, run_dir);
+    let out = "reports/items/00006-cert.pem/chain.json";
+    let path = case.join(run_dir).join(out);
+    let mut chain = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    change(&mut chain);
+    std::fs::write(path, serde_json::to_vec(&chain).unwrap()).unwrap();
+    reseal_run(&case, run_dir, Some(out));
+    let run = readers::verify_run(&case, run_of(&case, run_dir));
+    assert_eq!(run.status, RunStatus::Verified, "{run:?}");
+    readers::read_run_outcome(&case, &run).unwrap()
+}
+
+#[test]
+fn rejected_token_keeps_its_time_and_reports_the_reason() {
+    let token = |signals: Value| {
+        read_changed_chain(|chain| {
+            chain["timestamp"]["signature_valid"] = json!(true);
+            chain["timestamp"]["signals"] = signals;
+        })
+        .events
+        .into_iter()
+        .find(|e| e.kind == "tsa.gen_time")
+        .unwrap()
+    };
+    let accepted = token(json!([]));
+    assert!(!accepted.details.contains_key("token_check"));
+    assert!(!accepted.details.contains_key("token_problem"));
+
+    let rejected = token(json!([{
+        "code": "TIMESTAMP_TOKEN_INVALID", "severity": "error",
+        "params": {"reason": "imprint mismatch"}
+    }]));
+    assert_eq!(rejected.original, accepted.original);
+    assert_eq!(
+        (rejected.utc_s, rejected.utc_ns),
+        (accepted.utc_s, accepted.utc_ns)
+    );
+    assert_eq!(rejected.details["token_check"], "rejected");
+    assert_eq!(rejected.details["token_problem"], "imprint mismatch");
+}
+
+#[test]
+fn unknown_revocation_ignores_the_date_in_the_source() {
+    let out = read_changed_chain(|chain| {
+        chain["verdicts"][0]["nodes"][0]["revocation"] = json!({
+            "status": "unknown",
+            "source": "CRL x lists this serial as revoked on 2026-01-01T00:00:00Z (keyCompromise)"
+        });
+    });
+    let has = |kind: &str| out.events.iter().any(|e| e.kind == kind);
+    assert!(!has("cert.revoked"));
+    assert!(has("cert.not_before"));
+    assert!(has("cert.not_after"));
+    assert!(has("tsa.gen_time"));
 }
 
 /// Recorded output paths that lead out of the run folder: `..` with either separator, absolute paths. The

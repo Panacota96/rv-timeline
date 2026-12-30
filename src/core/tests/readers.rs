@@ -882,7 +882,7 @@ fn avauth_events() {
     assert!(out.warnings[0].contains("\"2026\""), "{:?}", out.warnings);
 }
 
-/// rv-avauth 0.2.x through 0.4.x are read; other versions are not.
+/// rv-avauth 0.2.x through 0.5.x are read; other versions are not.
 #[test]
 fn avauth_supported_versions() {
     let all = readers::all();
@@ -893,7 +893,8 @@ fn avauth_supported_versions() {
         ("0.3.0", true),
         ("0.1.0", false),
         ("0.4.0", true),
-        ("0.5.0", false),
+        ("0.5.0", true),
+        ("0.6.0", false),
     ] {
         assert_eq!(av.supports(v), ok, "{v}");
     }
