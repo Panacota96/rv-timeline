@@ -1,4 +1,4 @@
-//! rv-certcheck 0.2.x–0.4.x (certificates, CRLs, OCSP, RFC 3161 tokens). Reads each item's `chain.json`. Sub-item:
+//! rv-certcheck 0.2.x–0.5.x (certificates, CRLs, OCSP, RFC 3161 tokens). Reads each item's `chain.json`. Sub-item:
 //! `c<n>`, the n-th certificate of the item (file order, from 1) when the file holds several certificates; none
 //! when it holds one. Events:
 //!
@@ -113,6 +113,24 @@ pub fn read(case_dir: &Path, run: &RunRef) -> Result<ReadOutcome, ReadError> {
         }
         let ts = &v["timestamp"]["info"];
         if let Some(t) = ts["gen_time"].as_str() {
+            let mut details = vec![
+                ("tsa", s(&ts["tsa_name"]).to_string()),
+                ("serial", s(&ts["serial_hex"]).to_string()),
+                (
+                    "imprint_file",
+                    s(&v["timestamp"]["imprint_file"]).to_string(),
+                ),
+                ("accuracy", s(&ts["accuracy"]).to_string()),
+            ];
+            if let Some(signal) = v["timestamp"]["signals"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|signal| signal["code"] == "TIMESTAMP_TOKEN_INVALID")
+            {
+                details.push(("token_check", "rejected".into()));
+                details.push(("token_problem", s(&signal["params"]["reason"]).to_string()));
+            }
             em.push(
                 Found {
                     item: item.item_ref(""),
@@ -121,15 +139,7 @@ pub fn read(case_dir: &Path, run: &RunRef) -> Result<ReadOutcome, ReadError> {
                     file: &rel,
                     file_sha256: &sha,
                     pointer: "/timestamp/info/gen_time".into(),
-                    details: vec![
-                        ("tsa", s(&ts["tsa_name"]).to_string()),
-                        ("serial", s(&ts["serial_hex"]).to_string()),
-                        (
-                            "imprint_file",
-                            s(&v["timestamp"]["imprint_file"]).to_string(),
-                        ),
-                        ("accuracy", s(&ts["accuracy"]).to_string()),
-                    ],
+                    details,
                 },
                 timefmt::rfc3339(t).or_else(|| timefmt::x509(t)),
             );
