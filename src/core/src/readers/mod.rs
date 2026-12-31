@@ -73,6 +73,8 @@ type Versions = &'static [(u64, u64)];
 /// keeps the same `metadata.json` and audit actions. rv-certcheck checks revocation and timestamps more strictly
 /// but keeps the `chain.json` field names and time format we read. Unsettled revocation is `unknown` (no
 /// `cert.revoked` event). Serials keep a leading zero and negative serials start with `-`.
+/// rv-rsmf 0.6 keeps the same fields and time formats in trace.json and conversions.json. It now records
+/// conversions stopped by the user as cancelled, so we exclude those runs as `not_finished`.
 /// The `source-versions` workflow fails when the latest release of a source tool is not listed.
 const TABLE: [(&str, Versions, ReadFn); 7] = [
     (
@@ -82,7 +84,7 @@ const TABLE: [(&str, Versions, ReadFn); 7] = [
     ),
     ("rv-pdfauth", &[(0, 4), (0, 5), (0, 6)], pdfauth::read),
     ("rv-imgauth", &[(0, 3), (0, 4), (0, 5)], imgauth::read),
-    ("rv-rsmf", &[(0, 3), (0, 4), (0, 5)], rsmf::read),
+    ("rv-rsmf", &[(0, 3), (0, 4), (0, 5), (0, 6)], rsmf::read),
     ("rv-mailauth", &[(0, 2), (0, 3), (0, 4)], mailauth::read),
     (
         "rv-certcheck",
@@ -1079,7 +1081,7 @@ mod tests {
         assert_eq!(r.len(), 7);
         for (tool, supported, next) in [
             ("rv-hashinv", "0.7.0", "0.8.0"),
-            ("rv-rsmf", "0.5.0", "0.6.0"),
+            ("rv-rsmf", "0.6.0", "0.7.0"),
             ("rv-mailauth", "0.4.0", "0.5.0"),
             ("rv-avauth", "0.5.0", "0.6.0"),
             ("rv-pdfauth", "0.6.0", "0.7.0"),
