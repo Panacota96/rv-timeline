@@ -958,10 +958,69 @@ fn help_and_skipped_links_do_not_change_events() {
 }
 
 #[test]
-fn avauth_and_certcheck_0_5_keep_the_same_events_for_unchanged_outputs() {
-    for tool in ["rv-avauth", "rv-certcheck"] {
-        assert_new_version_gives_the_same_events(&readers_case(), tool, "0.5.0", &[]);
+fn avauth_certcheck_and_rsmf_keep_the_same_events_for_unchanged_outputs() {
+    for (tool, version) in [
+        ("rv-avauth", "0.5.0"),
+        ("rv-certcheck", "0.5.0"),
+        ("rv-rsmf", "0.6.0"),
+    ] {
+        assert_new_version_gives_the_same_events(&readers_case(), tool, version, &[]);
     }
+}
+
+#[test]
+fn cancelled_rsmf_0_6_conversion_is_not_finished() {
+    let tmp = tempfile::tempdir().unwrap();
+    let case = tmp.path().join("case");
+    copy_dir(&readers_case(), &case);
+    let dir = "runs/rv-rsmf/20261111T130000Z-eeeeee";
+    omit_audit_timestamp(&case, dir);
+    let log_p = case.join("case-log.jsonl");
+    let mut log = read_lines(&log_p);
+    for e in &mut log {
+        if e["details"]["run_dir"] == dir {
+            e.get_mut("details").unwrap()["version"] = json!("0.6.0");
+            if e["action"] == "run_finished" {
+                e.get_mut("details").unwrap()["status"] = json!("cancelled");
+            }
+        }
+    }
+    write_lines(&log_p, &log);
+    let audit_p = case.join(dir).join("logs/audit.jsonl");
+    let mut audit = read_lines(&audit_p);
+    let start = audit
+        .iter_mut()
+        .find(|e| e["action"] == "run_started")
+        .unwrap();
+    start.get_mut("details").unwrap()["version"] = json!("0.6.0");
+    let mut finish = audit.pop().unwrap();
+    assert_eq!(finish["action"], "run_finished");
+    let mut cancelled = finish.clone();
+    cancelled.insert("action".into(), json!("run_cancelled"));
+    cancelled.insert("details".into(), json!({}));
+    audit.push(cancelled);
+    finish.insert("seq".into(), json!(audit.len() + 1));
+    finish.get_mut("details").unwrap()["cancelled"] = json!(true);
+    audit.push(finish);
+    write_lines(&audit_p, &audit);
+    reseal_run(&case, dir, None);
+
+    let run = readers::verify_run(&case, run_of(&case, dir));
+    assert_eq!(run.status, RunStatus::Excluded, "{run:?}");
+    let why = run.exclusion.unwrap();
+    assert_eq!(why.reason, "not_finished");
+    assert_eq!(why.detail, "the run was cancelled");
+
+    // The case log alone is enough too.
+    let mut audit = read_lines(&audit_p);
+    let finish = audit.last_mut().unwrap();
+    finish.get_mut("details").unwrap()["cancelled"] = json!(false);
+    write_lines(&audit_p, &audit);
+    reseal_run(&case, dir, None);
+    let run = readers::verify_run(&case, run_of(&case, dir));
+    let why = run.exclusion.unwrap();
+    assert_eq!(why.reason, "not_finished");
+    assert_eq!(why.detail, "case log status: cancelled");
 }
 
 fn read_changed_chain(change: impl FnOnce(&mut Value)) -> readers::ReadOutcome {
